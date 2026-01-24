@@ -18,7 +18,7 @@ Each analysis folder is **self-contained** and includes:
 
 The pipelines focus on two main biological axes:
 
-### Stemness / cell identity
+### Stemness and cell identity
 Markers include:
 - NESTIN
 - FOXA1 / FOXA2
@@ -26,9 +26,9 @@ Markers include:
 
 ### Cellular Senescence phenotypes
 Markers include:
-- **53BP1**, **γH2AX** → DNA damage & repair foci
-- **Lamin B1** → nuclear envelope integrity / senescence-associated loss
-- **KI67 / CC3** → proliferation arrest & apoptosis
+- **53BP1**, **γH2AX** → DNA damage foci
+- **Lamin B1** → nuclear envelope integrity and senescence-associated loss
+- **KI67, CC3** → proliferation & apoptosis respectively
 - **TOM20** → mitochondrial content and morphology
 
 All analyses are performed at the **single-cell level**.
@@ -40,14 +40,14 @@ DNA damage foci analysis pipeline.
 
 Includes:
 - nucleus segmentation from DAPI
-- optional 3D deconvolution
+- optional 3D deconvolution (if needed)
 - 53BP1 foci detection and quantification
 - per-cell foci counts and intensity metrics
 
-Main scripts:
-- `dapi.py` — nuclear segmentation
+Scripts:
+- `dapi.py` - nuclear segmentation
 - `foci.py` — foci detection & filtering
-- `nestin.py` — optional stemness marker readout
+- `nestin.py` — stem cell identity
 - `deconv3d.py` — 3D preprocessing
 - `main.py` — pipeline orchestration
 
@@ -58,6 +58,14 @@ Focuses on:
 - foci-based damage quantification
 - per-nucleus intensity and foci metrics
 - comparison across passages / conditions
+
+Scripts:
+- `dapi.py` - nuclear segmentation
+- `h2ax.py` — foci detection & filtering
+- `sox2.py` — stem cell identity
+- `p21.py` — cell-cycle arrest readout
+- `deconv3d.py` — 3D preprocessing
+- `main.py` — pipeline orchestration
 
 ### `foxa1_laminb1_analysis/`
 Combined **cell identity + senescence** readout.
@@ -71,6 +79,13 @@ This pipeline is optimized for detecting:
 - Lamin B1 loss
 - nuclear envelope alterations associated with senescence
 
+Scripts:
+- `dapi.py` - nuclear segmentation
+- `foxa2.py` — ventral midbrain identity
+- `sox2.py` — stem cell identity
+- `laminb1.py` — structural nuclear senescence
+- `main.py` — pipeline orchestration
+
 ### `ki67_cc3_analysis/`
 Cell cycle and apoptosis analysis.
 
@@ -79,6 +94,13 @@ Includes:
 - CC3 positivity (apoptosis)
 - per-cell classification and percentage readouts
 
+Scripts:
+- `dapi.py` - nuclear segmentation
+- `sox2.py` — stem cell identity
+- `cc3.py` — apoptosis 
+- `ki67.py` — proliferation
+- `main.py` — pipeline orchestration
+
 ### `tom20_analysis/`
 Mitochondrial analysis pipeline.
 
@@ -86,6 +108,12 @@ Includes:
 - TOM20 intensity and morphology
 - optional skeletonization / network metrics
 - cell-level mitochondrial content readouts
+
+Scripts:
+- `dapi.py` - nuclear segmentation
+- `sox2.py` — stem cell identity
+- `tom20.py` — mitochondrial content and organization
+- `main.py` — pipeline orchestration
 
 ## Inputs
 
