@@ -146,3 +146,6 @@ Example:
 python Aging/53bp1_analysis/main.py \
   --input /path/to/images \
   --output /path/to/output_dir
+
+
+![Pipeline overview](Flowcharts/General_Analysis_Workflow.drawio.pdf)
