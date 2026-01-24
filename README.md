@@ -115,7 +115,9 @@ Scripts:
 - `tom20.py` — mitochondrial content and organization
 - `main.py` — pipeline orchestration
 
-## Inputs
+## General Workflow
+
+### Inputs
 
 Typical inputs:
 - ND2 or TIFF microscopy stacks
@@ -124,7 +126,7 @@ Typical inputs:
 
 Channel order and marker-channel mapping are handled **inside each analysis folder**.
 
-## Outputs
+### Outputs
 
 Each pipeline produces:
 - **Per-cell CSV files**
