@@ -21,7 +21,7 @@ At the end, you should have:
 
 > Exact filenames and folder names depend on your implementation, but the diagrams define the core steps and what should be saved.
 
-![Pipeline overview](Flowcharts/1_53BP1_analysis.jpg)
+![Pipeline overview](/Flowcharts/1_53BP1_analysis.jpg)
 
 ## Input data assumptions
 
