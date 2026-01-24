@@ -78,7 +78,7 @@ Steps (as in the DAPI diagram):
   - Assigning γH2AX foci to nuclei
   - Computing per-nucleus p21 and SOX2 metrics
 
-![DAPI workflow](/Flowcharts/2_DAPI.jpg)
+![DAPI workflow](/Flowcharts/1_DAPI.jpg)
 
 ## 3) γH2AX workflow (foci detection + per-nucleus metrics)
 
