@@ -19,10 +19,6 @@ At the end, you should have:
 - **Nestin skeleton/graph metrics** (branch counts, lengths, connectivity stats)
 - **Preview images / QC overlays** per module (segmentation overlays, foci overlays, masks/skeletons)
 
-> Exact filenames and folder names depend on your implementation, but the diagrams define the core steps and what should be saved.
-
-![Pipeline overview](/Flowcharts/1_53BP1_analysis.jpg)
-
 ## Input data assumptions
 
 ### Required
@@ -30,12 +26,12 @@ At the end, you should have:
   - DAPI channel
   - 53BP1 channel
   - Nestin channel
-- Z-stacks are expected for 3D steps (DAPI 3D volume + Nestin 3D). :contentReference[oaicite:5]{index=5} :contentReference[oaicite:6]{index=6}
+- Z-stacks are expected for 3D steps (DAPI 3D volume + Nestin 3D).
 
 ### Expected format
-- The overview diagram assumes stack handling in **CZYX** ordering (or conversion to it). :contentReference[oaicite:7]{index=7}  
-- The DAPI workflow explicitly starts from **Extract DAPI_ZYX**. :contentReference[oaicite:8]{index=8}  
-- The pipeline extracts **3 channels: DAPI, 53BP1, Nestin**. :contentReference[oaicite:9]{index=9}  
+- The overview diagram assumes stack handling in **CZYX** ordering (or conversion to it).
+- The DAPI workflow explicitly starts from **Extract DAPI_ZYX**.  
+- The pipeline extracts **3 channels: DAPI, 53BP1, Nestin**. 
 
 ---
 
@@ -50,6 +46,8 @@ At the end, you should have:
 6. Continue until no stacks remain. :contentReference[oaicite:10]{index=10}  
 
 This is the "orchestration layer" that calls the three modules below.
+
+![Pipeline overview](/Flowcharts/1_53BP1_analysis.jpg)
 
 ---
 
@@ -76,7 +74,7 @@ Steps (as in the DAPI diagram): :contentReference[oaicite:11]{index=11}
   - Assigning 53BP1 foci to nuclei
   - Normalizing foci counts per nucleus
 
----
+![Pipeline overview](/Flowcharts/1_DAPI.jpg)
 
 ## 3) 53BP1 workflow (foci detection + filtering + per-nucleus metrics)
 The 53BP1 branch detects foci using filtering + peak detection, then counts foci and stores per-nucleus foci metrics. :contentReference[oaicite:12]{index=12}
@@ -99,7 +97,7 @@ Steps:
   - Assign each detected peak to a nucleus (or exclude if outside)
   - Aggregate counts/metrics per nucleus
 
----
+![Pipeline overview](/Flowcharts/1_53BP1.jpg)
 
 ## 4) Nestin workflow (2D + 3D + skeleton graph metrics)
 Nestin is analyzed in **two branches**: a 2D projection workflow and a 3D full-stack workflow, then combined into a single Nestin metrics output. :contentReference[oaicite:13]{index=13}
@@ -126,7 +124,7 @@ Nestin is analyzed in **two branches**: a 2D projection workflow and a 3D full-s
 ### 4C) Combined output
 - Nestin metrics are combined: **2D + 3D** into a single result table/artifact. :contentReference[oaicite:14]{index=14}  
 
----
+![Pipeline overview](/Flowcharts/1_NESTIN.jpg)
 
 ## How to run (example)
 Adjust this section to your actual CLI / scripts.
