@@ -50,7 +50,7 @@ At the end of the pipeline, you obtain:
 
 This is the **orchestration layer** that controls execution order and data flow.
 
-![Pipeline overview](Flowcharts/2_H2AX_analysis.jpg)
+![Pipeline overview](/Flowcharts/2_H2AX_analysis.jpg)
 
 ## 2) DAPI workflow (nuclei segmentation + 2D/3D metrics)
 
@@ -78,7 +78,7 @@ Steps (as in the DAPI diagram):
   - Assigning γH2AX foci to nuclei
   - Computing per-nucleus p21 and SOX2 metrics
 
-![DAPI workflow](Flowcharts/2_DAPI.jpg)
+![DAPI workflow](/Flowcharts/2_DAPI.jpg)
 
 ## 3) γH2AX / 53BP1 workflow (foci detection + per-nucleus metrics)
 
@@ -104,7 +104,7 @@ Steps:
   - Assign each detected focus to a nucleus
   - Exclude foci outside nuclear regions
 
-![γH2AX workflow](Flowcharts/2_H2AX.jpg)
+![γH2AX workflow](/Flowcharts/2_H2AX.jpg)
 
 ---
 
@@ -126,7 +126,7 @@ Steps:
 7. Aggregate per-image statistics.
 8. Save p21 metrics.
 
-![p21 workflow](Flowcharts/2_P21.jpg)
+![p21 workflow](/Flowcharts/2_P21.jpg)
 
 ---
 
@@ -148,7 +148,7 @@ Steps:
 7. Aggregate per-image statistics.
 8. Save SOX2 metrics.
 
-![SOX2 workflow](Flowcharts/2_SOX2.jpg)
+![SOX2 workflow](/Flowcharts/2_SOX2.jpg)
 
 ---
 
