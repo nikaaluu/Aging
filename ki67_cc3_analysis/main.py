@@ -53,14 +53,14 @@ from skimage.measure import regionprops_table
 from cellpose import models
 
 # --- marker modules you already have ---
-from dapirapiding import (
+from dapi import (
     segment_nuclei_2d,
     dapi_overlay,
 )
 
-from sox2rapiding import sox2_3d_metrics
-from ki67rapiding_permisiva import run_ki67_pipeline
-from cc3rapiding import run_cc3_pipeline
+from sox2 import sox2_3d_metrics
+from ki67 import run_ki67_pipeline
+from cc3 import run_cc3_pipeline
 
 # --- Helpers (imported from helper.py) ---
 from helper import (
@@ -72,7 +72,6 @@ from helper import (
     _save_png,
     project_from_czyx,
     load_nd2_images_fullstack,
-    save_positive_overlay,
 )
 
 
