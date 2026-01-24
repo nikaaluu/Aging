@@ -139,7 +139,7 @@ Common per-cell metrics:
 - Lamin B1 rim thickness (µm)
 - % positive cells per marker
 
-![Pipeline overview](Flowcharts/General_Analysis_Workflow.drawio.pdf)
+![Pipeline overview](Flowcharts/General_Analysis_Workflow.jpg)
 
 ## Running an analysis
 
