@@ -139,6 +139,8 @@ Common per-cell metrics:
 - Lamin B1 rim thickness (µm)
 - % positive cells per marker
 
+![Pipeline overview](Flowcharts/General_Analysis_Workflow.drawio.pdf)
+
 ## Running an analysis
 
 Example:
@@ -148,4 +150,3 @@ python Aging/53bp1_analysis/main.py \
   --output /path/to/output_dir
 
 
-![Pipeline overview](Flowcharts/General_Analysis_Workflow.drawio.pdf)
