@@ -143,7 +143,7 @@ Common per-cell metrics:
 
 ![Pipeline overview](Flowcharts/General_Analysis_Workflow.jpg)
 
-## Running an analysis
+### Running an analysis
 
 Example:
 ```bash
