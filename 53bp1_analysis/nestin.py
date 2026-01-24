@@ -13,7 +13,6 @@ from skimage.morphology import (
     binary_dilation,
     binary_opening,
     remove_small_holes,
-    ball,
 )
 
 from scipy.ndimage import gaussian_filter

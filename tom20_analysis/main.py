@@ -19,19 +19,17 @@ import pandas as pd
 import imageio.v2 as iio
 import torch
 
-from skimage.segmentation import find_boundaries
-from skimage.color import label2rgb
 from skimage.measure import regionprops_table as rpt
 
-from dapi_analysis import (
+from dapi import (
     segment_dapi,
     extract_dapi_features,
     nuclei_3d_from_2d_seeds,
 )
 
-from sox2_analysis import segment_sox2, sox2_3d_metrics
+from sox2 import segment_sox2, sox2_3d_metrics
 
-from tom20_analysis_THE_ONE_modified import analyze_tom20_3d
+from tom20 import analyze_tom20_3d
 
 from cellpose import models
 

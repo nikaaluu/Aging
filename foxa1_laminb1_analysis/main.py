@@ -29,15 +29,15 @@ from skimage.io import imsave
 
 from cellpose import models
 
-from dapi_1 import (
+from dapi import (
     segment_nuclei_2d,
     dapi_overlay,
 )
 
-from sox2rapiding import sox2_3d_metrics
-from foxa2_3 import foxa2_3d_metrics
+from sox2 import sox2_3d_metrics
+from foxa2 import foxa2_3d_metrics
 
-from laminb1_15122025_todoenuno_2_copy import run_laminb1_pipeline
+from laminb1 import run_laminb1_pipeline
 
 from helper import (
     _mps_available,
@@ -48,7 +48,6 @@ from helper import (
     _save_png,
     project_from_czyx,
     load_nd2_images_fullstack,
-    save_positive_overlay,
 )
 
 # -------------------------------------------------------------------------

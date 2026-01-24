@@ -35,8 +35,8 @@ from p21 import p21_3d_metrics
 from sox2rapiding import sox2_3d_metrics
 from h2ax import detect_h2ax_foci_3d_with_optional_deconv
 from helper import (
-    filter_labels_by_area, ensure_dir, iter_stack_paths, norm_img, to_u8,
-    _save_png, save_raw_channel, save_raw_bg_subtracted, project_from_czyx,
+    filter_labels_by_area, ensure_dir, iter_stack_paths, to_u8,
+    _save_png, save_raw_channel, project_from_czyx,
     load_stack_images_fullstack, make_preview_dirs, _mps_available,
     _save_channel_montage
 )
@@ -122,11 +122,9 @@ USE_MPS = True
 # - filter_labels_by_area
 # - ensure_dir
 # - iter_stack_paths
-# - norm_img
 # - to_u8
 # - _save_png
 # - save_raw_channel
-# - save_raw_bg_subtracted
 # - project_from_czyx
 # - load_stack_images_fullstack
 # - make_preview_dirs
