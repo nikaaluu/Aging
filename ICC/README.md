@@ -1,4 +1,4 @@
-# immunocytochemistry (ICC) 
+# Immunocytochemistry (ICC) 
 
 ## NESC Marker Analysis Pipelines
 
@@ -46,7 +46,4 @@ Common per-cell metrics:
 - foci counts (if applicable)
 - Lamin B1 rim thickness (µm)
 - % positive cells per marker
-
 ![Pipeline overview](Flowcharts/General_Analysis_Workflow.jpg)
-
-
