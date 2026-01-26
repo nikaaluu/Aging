@@ -15,7 +15,6 @@ def to_u8(a: np.ndarray) -> np.uint8:
     return cv2.normalize(a, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
 
 def tophat(u8: np.ndarray, r: int) -> np.uint8:
-    from skimage.morphology import white_tophat, disk
     f = u8.astype(np.float32)/255.0
     th = white_tophat(f, disk(max(1,int(r))))
     return to_u8(th)
