@@ -49,12 +49,4 @@ Common per-cell metrics:
 
 ![Pipeline overview](Flowcharts/General_Analysis_Workflow.jpg)
 
-### Running an analysis
-
-Example:
-```bash
-python Aging/53bp1_analysis/main.py \
-  --input /path/to/images \
-  --output /path/to/output_dir
-
 
