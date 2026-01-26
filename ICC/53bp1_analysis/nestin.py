@@ -217,13 +217,13 @@ def nestin_2d_parts(
     params: dict,
 ):
     nest2d_mask, gate_u8, tub_u8 = nestin_mask_2d(u8_nest, params)
-    soma_mask = binary_dilation(
+    nucleus_mask = binary_dilation(
         (nuc_lab > 0),
-        footprint=np.ones((2 * params["soma_dilate_px"] + 1,) * 2, dtype=np.uint8),
+        footprint=np.ones((2 * params["nucleus_dilate_px"] + 1,) * 2, dtype=np.uint8),
     )
-    nest2d_in_soma = nest2d_mask & soma_mask
-    nest2d_out_soma = nest2d_mask & (~soma_mask)
-    return nest2d_mask, nest2d_in_soma, nest2d_out_soma, gate_u8, tub_u8
+    nest2d_in_nucleus = nest2d_mask & nucleus_mask
+    nest2d_out_nucleus = nest2d_mask & (~nucleus_mask)
+    return nest2d_mask, nest2d_in_nucleus, nest2d_out_nucleus, gate_u8, tub_u8
 
 
 def nestin_overlay(u8_nest: np.ndarray, nest_mask: np.ndarray, nuc_lab: np.ndarray) -> np.ndarray:
@@ -247,7 +247,7 @@ def save_and_analyze_nestin_metrics(
     mask3d: np.ndarray,
     skel3d: np.ndarray,
     nestin_zyx: np.ndarray,
-    soma_mask3d: np.ndarray,
+    nucleus_mask3d: np.ndarray,
     out_dir: Path,
     base_name: str,
     pixel_size_um: float,
@@ -255,7 +255,7 @@ def save_and_analyze_nestin_metrics(
 ) -> Dict[str, float]:
     """
     Similar structure to save_and_analyze_mito_metrics, but Nestin-specific.
-    - 3D voxel metrics (total, in soma, outside soma)
+    - 3D voxel metrics (total, in nucleus, outside nucleus)
     - 3D graph metrics (Skan if available)
     - 2D storyboard
     - saves CSV + PNG
@@ -265,7 +265,7 @@ def save_and_analyze_nestin_metrics(
     """
     mask3d = mask3d > 0
     skel3d = skel3d > 0
-    soma_mask3d = soma_mask3d.astype(bool)
+    nucleus_mask3d = nucleus_mask3d.astype(bool)
 
     # subfolders
     raw_dir    = out_dir / "Raw"
@@ -276,8 +276,8 @@ def save_and_analyze_nestin_metrics(
         d.mkdir(parents=True, exist_ok=True)
 
     nestin_body_px_total = int(mask3d.sum())
-    nestin_body_px_soma = int((mask3d & soma_mask3d).sum())
-    nestin_body_px_neurite = int((mask3d & (~soma_mask3d)).sum())
+    nestin_body_px_nucleus = int((mask3d & nucleus_mask3d).sum())
+    nestin_body_px_neurite = int((mask3d & (~nucleus_mask3d)).sum())
 
     # approximate surface voxels
     try:
@@ -375,7 +375,7 @@ def save_and_analyze_nestin_metrics(
         "NestinSkelPixels3D": int(skel3d.sum()),
         "NestinPerimVoxels3D": nestin_perim_px,
         "NestinBodyPixels3D_Total": nestin_body_px_total,
-        "NestinBodyPixels3D_Soma": nestin_body_px_soma,
+        "NestinBodyPixels3D_nucleus": nestin_body_px_nucleus,
         "NestinBodyPixels3D_Neurite": nestin_body_px_neurite,
         "NestinNodeCount_3D": int(node_count) if not np.isnan(node_count) else 0,
         "NestinLinkCount_3D": int(link_count) if not np.isnan(link_count) else 0,
@@ -453,7 +453,7 @@ def export_nestin_3d_stacks(
     nestin_zyx: np.ndarray,
     mask3d: np.ndarray,
     skel3d: np.ndarray,
-    soma_mask3d: np.ndarray,
+    nucleus_mask3d: np.ndarray,
     pixel_size_um: float,
     z_size_um: float,
     out_dir: Path,
@@ -475,8 +475,8 @@ def export_nestin_3d_stacks(
             metadata={"spacing": z_size_um, "unit": "um"},
         )
         tiff_imwrite(
-            str(mask_dir / f"{base_name}_NESTIN_3D_SOMA_MASK.tif"),
-            (soma_mask3d.astype(np.uint8) * 255),
+            str(mask_dir / f"{base_name}_NESTIN_3D_nucleus_MASK.tif"),
+            (nucleus_mask3d.astype(np.uint8) * 255),
             imagej=True,
             metadata={"spacing": z_size_um, "unit": "um"},
         )
@@ -504,14 +504,14 @@ def analyze_nestin_3d(
     z_size_um: float,
     projection_mode: str = "median",
     params_2d: Optional[dict] = None,
-    soma_dilate_px: int = 4,
+    nucleus_dilate_px: int = 4,
     export_previews: bool = True,
 ) -> Tuple[Dict[str, float], np.ndarray, np.ndarray, np.ndarray]:
     """
     High-level Nestin pipeline, mirroring analyze_tom20_3d.
 
     Returns:
-      metrics, mask3d, skel3d, soma_mask3d
+      metrics, mask3d, skel3d, nucleus_mask3d
     """
 
     if params_2d is None:
@@ -540,15 +540,15 @@ def analyze_nestin_3d(
     print("[Nestin] Building 3D mask slicewise using nestin_mask_2d...")
     mask3d = mask3d_tubular_slicewise(nestin_zyx, params_2d)
 
-    # 2) Soma mask in 3D (dilate nuclei in XY, keep Z as-is)
-    print("[Nestin] Building 3D soma mask from nuclei labels...")
-    soma_struct = np.ones((1, 2 * soma_dilate_px + 1, 2 * soma_dilate_px + 1), dtype=np.uint8)
-    soma_mask3d = binary_dilation((nuc_lab_zyx > 0), footprint=soma_struct)
+    # 2) nucleus mask in 3D (dilate nuclei in XY, keep Z as-is)
+    print("[Nestin] Building 3D nucleus mask from nuclei labels...")
+    nucleus_struct = np.ones((1, 2 * nucleus_dilate_px + 1, 2 * nucleus_dilate_px + 1), dtype=np.uint8)
+    nucleus_mask3d = binary_dilation((nuc_lab_zyx > 0), footprint=nucleus_struct)
 
     # 3) Skeleton (DO THIS FOR NEURITES ONLY, IN 2D)
     print("[Nestin] Building 2D skeleton from neurite-only mask (max-projection).")
 
-    mask_for_skel3d = mask3d & (~soma_mask3d)  # neurite/outside-soma only
+    mask_for_skel3d = mask3d & (~nucleus_mask3d)  # neurite/outside-nucleus only
 
     mask2d_for_skel = _project_binary_zyx(mask_for_skel3d, mode="max").astype(bool)
     mask2d_for_skel = remove_small_objects(mask2d_for_skel, min_size=int(params_2d.get("min_size_2d", 400)))
@@ -568,7 +568,7 @@ def analyze_nestin_3d(
         mask3d=mask3d,
         skel3d=skel3d,
         nestin_zyx=nestin_zyx,
-        soma_mask3d=soma_mask3d,
+        nucleus_mask3d=nucleus_mask3d,
         out_dir=out_dir,
         base_name=base_name,
         pixel_size_um=pixel_size_um,
@@ -581,7 +581,7 @@ def analyze_nestin_3d(
             nestin_zyx=nestin_zyx,
             mask3d=mask3d,
             skel3d=skel3d,
-            soma_mask3d=soma_mask3d,
+            nucleus_mask3d=nucleus_mask3d,
             pixel_size_um=pixel_size_um,
             z_size_um=z_size_um,
             out_dir=out_dir,
@@ -630,4 +630,4 @@ def analyze_nestin_3d(
             compress_level=4,
         )
 
-    return metrics, mask3d, skel3d, soma_mask3d
+    return metrics, mask3d, skel3d, nucleus_mask3d
