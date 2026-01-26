@@ -8,16 +8,16 @@
 #   - CC3   (3D nuclear bright-spots → positive / negative nuclei, overlays)
 #
 # Requires modules (already used in your 53BP1 pipeline):
-#   dapiiiiiiiiii.py : segment_nuclei_2d, dapi_overlay
-#   sox2222222.py    : sox2_3d_metrics
-#   ki6777777.py     : run_ki67_pipeline  (new 3D Ki67 script)
-#   cc33333.py       : run_cc3_pipeline   (new 3D CC3 script)
+#   dapi.py : segment_nuclei_2d, dapi_overlay
+#   sox2.py    : sox2_3d_metrics
+#   ki67.py     : run_ki67_pipeline  (new 3D Ki67 script)
+#   cc3.py       : run_cc3_pipeline   (new 3D CC3 script)
 #
 # Output per image (per-marker scripts also save their own CSVs & overlays):
 #   - *_DAPI_raw.png, *_KI67_raw.png, *_CC3_raw.png, *_SOX2_raw.png
 #   - *_DAPI_nuclei_overlay.png
-#   - KI67/KI67+ overlays from ki6777777.run_ki67_pipeline
-#   - CC3/CC3+ overlays from cc33333.run_cc3_pipeline
+#   - KI67/KI67+ overlays from ki67.run_ki67_pipeline
+#   - CC3/CC3+ overlays from cc3.run_cc3_pipeline
 #   - *_per_nucleus_all_markers_3D.csv
 # and a global per-image summary:
 #   - GLOBAL_summary_per_image_3D.csv

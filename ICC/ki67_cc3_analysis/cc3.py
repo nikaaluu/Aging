@@ -90,7 +90,7 @@ def mask3d_brightest(
     Build a 3D CC3 mask (Z,Y,X) that keeps only the *brightest* spots.
     This is a genuinely 3D mask, but we threshold / clean each Z-slice separately.
 
-    Parameters in `params` (with defaults):
+    Parameters in "params" (with defaults):
 
       norm_percentile : float, default 99.5
           Compute p = percentile of all nonzero voxels (global over stack),
@@ -109,10 +109,10 @@ def mask3d_brightest(
       min_size        : int, default 5
           Minimum connected-component size per 2D slice.
 
-    If `constrain_2d` is given (Y,X), the mask is restricted to that region
+    If "constrain_2d" is given (Y,X), the mask is restricted to that region
     (e.g. union of all DAPI nuclei).
 
-    If `debug_dirs` + `img_name` are provided, we save:
+    If "debug_dirs" + "img_name" are provided, we save:
 
       Raw/:
         <img>_<proj>_CC3_raw3D_u8.tif
@@ -447,7 +447,7 @@ def dapi_plus_mask_overlay(
     """
     Create an RGB image like your Fiji merge:
       - DAPI MIP in blue channel
-      - marker 3D mask MIP drawn in `mask_color` (default: white)
+      - marker 3D mask MIP drawn in "mask_color" (default: white)
 
     dapi_mip_u8 : 2D uint8 (DAPI MIP)
     mask_mip_u8 : 2D uint8 (0 / 255 MIP of bright 3D mask)
@@ -475,7 +475,7 @@ def cc3_overlay(
 ) -> np.ndarray:
     """
     Overlay a 2D CC3 mask (e.g. union of bright spots) on a uint8 CC3 image.
-    `mask_2d` is any boolean 2D mask (same shape as u8_cc3).
+    "mask_2d" is any boolean 2D mask (same shape as u8_cc3).
     """
     if u8_cc3.ndim == 2:
         rgb = cv2.cvtColor(u8_cc3, cv2.COLOR_GRAY2BGR)

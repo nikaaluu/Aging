@@ -25,8 +25,6 @@ import cv2
 import traceback
 import csv
 
-from skimage.io import imsave
-
 from cellpose import models
 
 # --- your modules ---
