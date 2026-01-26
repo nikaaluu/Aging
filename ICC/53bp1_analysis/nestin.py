@@ -24,9 +24,9 @@ import imageio.v2 as iio
 
 from PIL import Image, ImageDraw
 
-from dapi import to_u8  # your existing helper
+from dapi import to_u8 
 
-# Optional 3D graph (same pattern as TOM20)
+# Optional 3D graph 
 try:
     import skan
     from skan import Skeleton, summarize
@@ -37,7 +37,7 @@ except Exception:
 
 
 # -------------------------------------------------------------------------
-# Shared helpers (similar to TOM20)
+# Main Helpers 
 # -------------------------------------------------------------------------
 
 def norm_img(a: np.ndarray) -> np.ndarray:
@@ -136,7 +136,7 @@ def skeletonize_3d_safe(vol: np.ndarray) -> np.ndarray:
 
 
 # -------------------------------------------------------------------------
-# Your original Nestin helpers (kept, just moved under the new header)
+# Nestin helpers 
 # -------------------------------------------------------------------------
 
 def sato_tubeness_u8(u8: np.uint8, sigmas=(1, 2, 3)) -> np.uint8:
@@ -344,7 +344,7 @@ def save_and_analyze_nestin_metrics(
 
             if lengths_um is not None:
                 pd.DataFrame({"length_um": lengths_um}).to_csv(
-                    mask_dir / f"{base_name}_Nestin_3D_graph_edges.csv",  # 🔁 Mask/
+                    mask_dir / f"{base_name}_Nestin_3D_graph_edges.csv",  # Mask/
                     index=False,
                 )
         except Exception as e:
@@ -385,7 +385,7 @@ def save_and_analyze_nestin_metrics(
         "NestinMeanEdgeLength_um": float(mean_edge_len_um) if not np.isnan(mean_edge_len_um) else 0.0,
     }
     pd.DataFrame([metrics]).to_csv(
-        mask_dir / f"{base_name}_Nestin_metrics_3D.csv",  # 🔁 Mask/
+        mask_dir / f"{base_name}_Nestin_metrics_3D.csv",  # Mask/
         index=False,
     )
 
@@ -440,7 +440,7 @@ def save_and_analyze_nestin_metrics(
         _storyboard(
             panels,
             titles,
-            merged_dir / f"{base_name}_Nestin_storyboard.png",  # 🔁 Merged/
+            merged_dir / f"{base_name}_Nestin_storyboard.png",  # Merged/
             cols=3,
         )
     except Exception as e:
@@ -462,7 +462,7 @@ def export_nestin_3d_stacks(
     """
     Save 3D stacks similar to TOM20 export_3d_preview.
 
-    out_dir is the nestin root – we put 3D stacks under Mask/.
+    out_dir is the nestin root; we put 3D stacks under Mask/.
     """
     try:
         mask_dir = out_dir / "Mask"
@@ -605,22 +605,22 @@ def analyze_nestin_3d(
             d.mkdir(parents=True, exist_ok=True)
 
         iio.imwrite(
-            raw_dir / f"{base_name}_Nestin_{mode}_raw.png",     # 🔁 Raw/
+            raw_dir / f"{base_name}_Nestin_{mode}_raw.png",     # Raw/
             _to_u8_gray(raw2d),
             compress_level=4,
         )
         iio.imwrite(
-            mask_dir / f"{base_name}_Nestin_{mode}_mask.png",   # 🔁 Mask/
+            mask_dir / f"{base_name}_Nestin_{mode}_mask.png",   # Mask/
             (mask2d.astype(np.uint8) * 255),
             compress_level=4,
         )
         iio.imwrite(
-            mask_dir / f"{base_name}_Nestin_{mode}_skeleton.png",   # 🔁 Mask/
+            mask_dir / f"{base_name}_Nestin_{mode}_skeleton.png",   # Mask/
             (skel2d.astype(np.uint8) * 255),
             compress_level=4,
         )
         iio.imwrite(
-            rp_dir / f"{base_name}_Nestin_{mode}_overlay_skel_on_raw.png",  # 🔁 Rp/
+            rp_dir / f"{base_name}_Nestin_{mode}_overlay_skel_on_raw.png",  # Rp/
             _overlay_bool_on_gray(raw2d, skel2d, (255, 0, 0)),
             compress_level=4,
         )
