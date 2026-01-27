@@ -287,8 +287,13 @@ def laminb1_metrics_perinuclear_annulus(
     bg_min_count: int = 128,
     z_thr_signal: float = 3.0,
     min_signal_pixels: int = 8,
+    signal_fraction_min_healthy: float = 0.12,  
+    loss_z_p90_max: float = 2.0,
+    loss_thick_p90_max_um: float = 0.20,
+    use_unknown_class: bool = True,
     class_strategy: str = "fixed",
     z_p90_min_healthy: float = 4.0,
+    z_global_p90_min_healthy: float = 2.0,
     thick_p90_min_um: float = 0.35,
     score_w_z: float = 1.0,
     score_w_thick: float = 2.0,
@@ -342,6 +347,7 @@ def laminb1_metrics_perinuclear_annulus(
 
     bg_vals = lamin_2d[bg_ring]
     global_med, global_sig = _robust_median_mad(bg_vals if bg_vals.size else lamin_2d[~nucleus_mask])
+    z_global_map = ((lamin_2d - float(global_med)) / (float(global_sig) + 1e-6)).astype(np.float32, copy=False)
 
     bg_labels = nearest_label[bg_ring]
     bg_med, bg_sig, _bg_cnt = _per_label_median_sigma(
@@ -357,6 +363,11 @@ def laminb1_metrics_perinuclear_annulus(
     peri_labs = peri_label_map[peri_mask].astype(np.int32, copy=False)
     sig = bg_sig[peri_labs].astype(np.float32, copy=False)
     med = bg_med[peri_labs].astype(np.float32, copy=False)
+
+    # sigma floor to avoid inflated z when bg is "too clean"
+    sig_floor = max(1e-6, 0.5 * float(global_sig))   # tune 0.3–1.0
+    sig = np.maximum(sig, sig_floor).astype(np.float32, copy=False)
+
     z = (peri_vals - med) / (sig + 1e-6)
 
     signal_mask = np.zeros_like(labels_2d, dtype=bool)
@@ -385,6 +396,10 @@ def laminb1_metrics_perinuclear_annulus(
 
     peri_p90_int = _per_label_quantile(peri_labs, peri_vals, 0.90, minlength, default=0.0, min_count=12)
     peri_p90_z = _per_label_quantile(peri_labs, z.astype(np.float32), 0.90, minlength, default=0.0, min_count=12)
+    peri_p90_z_global = _per_label_quantile(
+        peri_labs, z_global_map[peri_mask].astype(np.float32), 0.90,
+        minlength, default=0.0, min_count=12
+    )
 
     bnd = find_boundaries(labels_2d, mode="outer")
     perim_cnt = np.bincount(labels_2d[bnd].ravel(), minlength=minlength).astype(np.int64)
@@ -445,13 +460,50 @@ def laminb1_metrics_perinuclear_annulus(
         loss = np.zeros_like(score, dtype=bool)
         class_thr_used = np.nan
     elif strategy == "fixed":
+
+        healthy = (
+            lamina_present
+            & (peri_p90_z[labels_nuc] >= z_p90_min_healthy)
+            & (peri_p90_z_global[labels_nuc] >= z_global_p90_min_healthy)
+            & (sig_frac[labels_nuc] >= signal_fraction_min_healthy)   # NEW
+            & (thick_p90_um[labels_nuc] >= thick_p90_min_um)
+        )
+
+        loss = ~healthy
+        class_thr_used = np.nan
+
+    elif strategy == "fixed":
+        # ------------------------------------------------------------
+        # IMPORTANT: Do NOT treat "not healthy" == "loss".
+        # Partial rim (microscope limitation) should become UNKNOWN, not LOSS.
+        # ------------------------------------------------------------
+
+        # Rescue lamina_present if intensity is strong even with few pixels
+        lamina_present = valid & (
+            (sig_cnts[labels_nuc] >= int(min_signal_pixels))
+            | (peri_p90_z[labels_nuc] >= float(z_p90_min_healthy))
+        )
+
+        # HEALTHY: strong evidence (no coverage penalty!)
         healthy = (
             lamina_present
             & (peri_p90_z[labels_nuc] >= float(z_p90_min_healthy))
+            & (peri_p90_z_global[labels_nuc] >= float(z_global_p90_min_healthy))
             & (thick_p90_um[labels_nuc] >= float(thick_p90_min_um))
         )
-        loss = ~healthy
+
+        # LOSS: strong evidence of loss (low signal AND thin)
+        loss = (
+            valid
+            & (peri_p90_z[labels_nuc] <= float(loss_z_p90_max))
+            & (thick_p90_um[labels_nuc] <= float(loss_thick_p90_max_um))
+        )
+
+        # UNKNOWN: everything else (partial rim / ambiguous)
+        unknown = valid & (~healthy) & (~loss)
+
         class_thr_used = np.nan
+
     elif strategy == "score_quantile":
         s_valid = score[valid]
         if s_valid.size >= 16:
@@ -478,6 +530,8 @@ def laminb1_metrics_perinuclear_annulus(
     df["LAMINB1_signal_mean_intensity"] = sig_mean[labels_nuc].astype(np.float32)
     df["LAMINB1_peri_p90_intensity"] = peri_p90_int[labels_nuc].astype(np.float32)
     df["LAMINB1_peri_p90_z"] = peri_p90_z[labels_nuc].astype(np.float32)
+    df["LAMINB1_peri_p90_z_global"] = peri_p90_z_global[labels_nuc].astype(np.float32)
+
 
     # thickness outputs (keep old name + add expected names)
     df["LAMINB1_thickness_p90_um"] = thick_p90_um[labels_nuc].astype(np.float32)
@@ -492,9 +546,17 @@ def laminb1_metrics_perinuclear_annulus(
         df["LAMINB1_is_healthy"] = False
         df["LAMINB1_is_loss"] = False
     else:
-        df["LAMINB1_class"] = np.where(healthy, "healthy", "loss")
-        df["LAMINB1_is_healthy"] = healthy
-        df["LAMINB1_is_loss"] = loss
+        if use_unknown_class:
+            df["LAMINB1_class"] = np.where(healthy, "healthy", np.where(loss, "loss", "unknown"))
+            df["LAMINB1_is_unknown"] = (df["LAMINB1_class"] == "unknown")
+        else:
+            # fallback 2-class: only call loss when confident; otherwise healthy
+            df["LAMINB1_class"] = np.where(loss, "loss", "healthy")
+            df["LAMINB1_is_unknown"] = False
+
+        df["LAMINB1_is_healthy"] = (df["LAMINB1_class"] == "healthy")
+        df["LAMINB1_is_loss"] = (df["LAMINB1_class"] == "loss")
+
 
     df["LAMINB1_is_intermediate"] = False
     df["LAMINB1_is_positive"] = df["LAMINB1_is_healthy"]  # positive == healthy
@@ -551,9 +613,11 @@ LAMINB1_DEFAULT_PARAMS: Dict[str, Any] = dict(
     bg_min_count=128,
     z_thr_signal=3.0,
     min_signal_pixels=8,
-    class_strategy="fixed",
+    signal_fraction_min_healthy=0.12,
+    z_global_p90_min_healthy=2.0,
     z_p90_min_healthy=4.0,
     thick_p90_min_um=0.35,
+    class_strategy="fixed",
     score_w_z=1.0,
     score_w_thick=2.0,
     thick_scale_um=0.25,

@@ -35,20 +35,8 @@ from dapi import (
 )
 
 from sox2 import sox2_3d_metrics
-from foxa2 import foxa2_3d_metrics
-
+from foxa2 import foxa2_brightspots_3d
 from laminb1 import run_laminb1_pipeline
-
-from helper import (
-    _mps_available,
-    ensure_dir,
-    iter_nd2_paths,
-    norm_img,
-    save_raw_channel,
-    _save_png,
-    project_from_czyx,
-    load_nd2_images_fullstack,
-)
 
 # -------------------------------------------------------------------------
 # 1) Settings
@@ -140,10 +128,23 @@ LAMINB1_PARAMS = dict(
     class_strategy="fixed",       # "fixed" or "score_quantile" or "none"
     z_p90_min_healthy=5.0,        # intensity requirement
     thick_p90_min_um=0.45,        # thickness requirement
+    z_global_p90_min_healthy=2.0,
+    signal_fraction_min_healthy=0.12,
+    loss_z_p90_max=2.0,
+    loss_thick_p90_max_um=0.20,
+    use_unknown_class=True,
+
 
     # thickness mode (accurate)
     thickness_mode="roi_dt",
 )
+
+def _mps_available() -> bool:
+    try:
+        return torch.backends.mps.is_available()
+    except Exception:
+        return False
+
 
 if USE_GPU and torch.cuda.is_available():
     device = torch.device("cuda")
@@ -159,21 +160,116 @@ CELLPPOSE_MODEL = models.CellposeModel(device=device, model_type=MODEL_TYPE)
 
 
 # -------------------------------------------------------------------------
-# 2) Helpers (imported from helper.py)
+# 2) Generic helpers
 # -------------------------------------------------------------------------
 
-# All helper functions have been moved to helper.py
-# See that file for:
-# - _mps_available
-# - ensure_dir
-# - iter_nd2_paths
-# - norm_img
-# - save_raw_channel
-# - _save_png
-# - project_from_czyx
-# - load_nd2_images_fullstack
-# - save_positive_overlay
+def ensure_dir(p: Path):
+    p.mkdir(parents=True, exist_ok=True)
 
+
+def iter_nd2_paths(input_path: str | Path) -> List[Path]:
+    p = Path(input_path)
+    if not p.is_dir():
+        raise FileNotFoundError(f"INPUT_FOLDER must be a directory: {input_path}")
+    return sorted([f for f in p.iterdir() if f.suffix.lower() == ".nd2"])
+
+
+def norm_img(a: np.ndarray) -> np.ndarray:
+    a = np.asarray(a, dtype=np.float32)
+    p1, p99 = np.percentile(a, [1, 99])
+    if not np.isfinite(p1) or not np.isfinite(p99) or p99 <= p1:
+        lo, hi = float(a.min()), float(a.max())
+        if hi <= lo:
+            hi = lo + 1.0
+    else:
+        lo, hi = p1, p99
+    return np.clip((a - lo) / (hi - lo + 1e-8), 0, 1)
+
+
+def save_raw_channel(img2d: np.ndarray, outpath: Path):
+    u8 = (norm_img(img2d) * 255.0 + 0.5).astype(np.uint8)
+    iio.imwrite(outpath, u8, compress_level=4)
+
+
+def _save_png(path: Path, img: np.ndarray):
+    img = img.astype(np.uint8, copy=False)
+    imsave(str(path), img, check_contrast=False)
+
+
+def project_from_czyx(arr_czyx: np.ndarray, mode: str) -> np.ndarray:
+    mode = mode.lower()
+    if mode == "max":
+        proj = arr_czyx.max(axis=1)
+        return proj.astype(arr_czyx.dtype, copy=False)
+    elif mode == "mean":
+        return arr_czyx.mean(axis=1, dtype=np.float32)
+    elif mode == "median":
+        return np.median(arr_czyx, axis=1).astype(np.float32, copy=False)
+    else:
+        raise ValueError(f"Unknown projection mode: {mode}")
+
+
+def load_nd2_images_fullstack(nd2_path: Path) -> List[Tuple[str, np.ndarray]]:
+    with nd2.ND2File(str(nd2_path)) as f:
+        sizes = dict(f.sizes)
+        axes = list(sizes.keys())
+
+    data = nd2.imread(str(nd2_path))
+    data = np.asarray(data)
+
+    wanted_axes = {"C", "Z", "Y", "X"}
+    for ax in list(axes):
+        if ax not in wanted_axes:
+            idx = axes.index(ax)
+            data = np.take(data, indices=0, axis=idx)
+            axes.pop(idx)
+
+    if "Y" not in axes or "X" not in axes:
+        raise ValueError(f"ND2 {nd2_path.name} missing Y/X axes after cleaning; axes={axes}")
+
+    if "C" not in axes:
+        data = np.expand_dims(data, axis=0)
+        axes.insert(0, "C")
+
+    if "Z" not in axes:
+        y_idx = axes.index("Y")
+        data = np.expand_dims(data, axis=y_idx)
+        axes.insert(y_idx, "Z")
+
+    order = [axes.index(a) for a in ["C", "Z", "Y", "X"]]
+    arr_czyx = np.transpose(data, order)
+
+    print(f"Loaded ND2 {nd2_path.name}. Shape CZYX={arr_czyx.shape}")
+    return [(nd2_path.stem, arr_czyx)]
+
+
+def save_positive_overlay(
+    base_mip: np.ndarray,
+    nuc_labels_2d: np.ndarray,
+    pos_labels: np.ndarray,
+    out_path: Path,
+    color=(0.0, 1.0, 0.0),
+    thick: int = 2,
+):
+    base = norm_img(base_mip)
+    rgb = np.stack([base, base, base], axis=-1)
+
+    pos_labels = np.asarray(pos_labels, dtype=int)
+    pos_mask = np.isin(nuc_labels_2d, pos_labels)
+
+    # boundaries around the POSITIVE NUCLEI (not around all labels)
+    bnd = find_boundaries(pos_mask, mode="outer")
+
+    if thick > 1:
+        import cv2
+        bnd = cv2.dilate(
+            bnd.astype(np.uint8),
+            np.ones((thick, thick), np.uint8),
+            iterations=1
+        ).astype(bool)
+
+    rgb[bnd] = color
+    iio.imwrite(out_path, (rgb * 255.0 + 0.5).astype(np.uint8), compress_level=4)
 
 # -------------------------------------------------------------------------
 # 3) Main pipeline
@@ -320,23 +416,44 @@ def main():
                 df_sox2_3d.to_csv(out_dir / f"{img_name}_{proj_label}_SOX2_3D_metrics.csv", index=False)
                 per_marker_dfs.append(df_sox2_3d)
 
-            # --- FOXA2 ---
+            # --- FOXA2 (brightest-spots logic) ---
             if PROCESS_FOXA2_3D:
-                print("  -> Computing FOXA2 3D metrics...")
-                df_foxa2_3d, foxa2_summary = foxa2_3d_metrics(
+                print("  -> Computing FOXA2 bright-spot metrics (strict, inside nuclei)...")
+
+                df_foxa2_3d, foxa2_summary, foxa2_bright_mask_zyx = foxa2_brightspots_3d(
+                    marker_zyx=foxa2_zyx,
                     nuc_labels_zyx=nuc_labels_zyx,
-                    foxa2_zyx=foxa2_zyx,
+                    df_nuc3d=df_nuc3d,
                     px_um=PIXEL_SIZE_UM,
                     z_um=Z_SIZE_UM,
-                    save_preview_to=out_dir if SAVE_PREVIEWS else None,
-                    base_name=f"{img_name}_{proj_label}",
-                    preview_mode=PROJECTION_MODE,
+                    global_percentile=98.0,      # was 99.2 -> too strict
+                    min_bright_voxels=8,         # was 30
+                    min_bright_fraction=0.002,   # 0.2% (because you divide by area*Z)
+                    top_fraction=0.0,            # disable “top X%” for debugging
                 )
+
+
                 df_foxa2_3d["lif_file"] = nd2_file.name
                 df_foxa2_3d["image_name"] = img_name
                 df_foxa2_3d["projection"] = proj_label
                 df_foxa2_3d.to_csv(out_dir / f"{img_name}_{proj_label}_FOXA2_3D_metrics.csv", index=False)
                 per_marker_dfs.append(df_foxa2_3d)
+
+                if SAVE_PREVIEWS:
+                    # 1) save a MIP of the bright mask for QC
+                    bright_mip_u8 = (foxa2_bright_mask_zyx.astype(np.uint8) * 255).max(axis=0)
+                    iio.imwrite(out_dir / f"{img_name}_{proj_label}_FOXA2_bright_mask_MIP.png", bright_mip_u8, compress_level=4)
+
+                    # 2) overlay ONLY FOXA2+ nuclei (your helper already exists!)
+                    pos_labels = df_foxa2_3d.loc[df_foxa2_3d["FOXA2_is_positive"], "label"].astype(int).values
+                    save_positive_overlay(
+                        base_mip=foxa2_2d,
+                        nuc_labels_2d=nuc_lab_2d,
+                        pos_labels=pos_labels,
+                        out_path=out_dir / f"{img_name}_{proj_label}_FOXA2_positive_nuclei_overlay.png",
+                        color=(0.0, 1.0, 0.0),
+                    )
+
 
             # --- LaminB1 ---
             if PROCESS_LAMINB1_3D:
@@ -365,14 +482,9 @@ def main():
                 df_lamin_3d["image_name"] = img_name
                 df_lamin_3d["projection"] = proj_label
 
-                # Save LaminB1 per-nucleus metrics (includes thickness if run_laminb1_pipeline provides it)
-                df_lamin_3d.to_csv(
-                    lamin_out_dir / f"{img_name}_{proj_label}_LAMINB1_per_nucleus.csv",
-                    index=False
-                )
 
                 # Optional sanity check: confirm thickness columns exist
-                expected_cols = ["LAMINB1_thick_p50_um", "LAMINB1_thick_p90_um"]
+                expected_cols = ["LAMINB1_thick_p50_um", "LAMINB1_thick_p90_um", "LAMINB1_peri_p90_z_global"]
                 missing = [c for c in expected_cols if c not in df_lamin_3d.columns]
                 if missing:
                     print(f"[WARN] LaminB1 thickness columns missing in df_lamin_3d: {missing}. "
@@ -408,12 +520,12 @@ def main():
 
                 # extra debug/QA keys (optional)
                 for k in [
-                    "n_valid_nuclei", "n_unknown_nuclei",
-                    "n_loss_cells", "n_healthy_cells",
-                    "fraction_loss_cells_valid", "fraction_healthy_cells_valid",
-                    "thr_median_acrossZ", "bg_median_acrossZ", "bg_sigma_acrossZ",
-                    "boundary_cov_min", "rim_ratio_min", "rim_zscore_min",
-                    "z_active_frac_min",
+                    "n_total_nuclei", "n_valid_nuclei", "n_lamina_present",
+                    "n_healthy_cells", "n_loss_cells",
+                    "fraction_healthy", "fraction_loss",
+                    "z_thr_signal", "z_p90_min_healthy", "thick_p90_min_um",
+                    "thickness_mode", "class_strategy",
+                    "score_thr_used",
                 ]:
                     if k in s:
                         summary_row[f"LAMINB1_{k}"] = s[k]
