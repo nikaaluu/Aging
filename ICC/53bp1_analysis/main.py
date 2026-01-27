@@ -1,5 +1,6 @@
-# main.py
+# main_53bp1.py
 # Python 3.9+
+#
 # FAST + accurate (z-aware 2.5D) analysis for:
 #   - DAPI nuclei (Cellpose, 2D on projection)
 #   - 53BP1 foci (FAST z-aware 2.5D; NO full 3D deconv)
@@ -42,22 +43,13 @@ from nestin import (
     analyze_nestin_3d,
 )
 
-from helper import (
-    get_current_time,
-    ensure_dir,
-    iter_stack_paths,
-    make_preview_dirs,
-    load_stack_images_fullstack,
-    project_from_czyx,
-    save_png,
-    save_raw_channel,
-)
+
 # -------------------------------------------------------------------------
 # 1) Settings
 # -------------------------------------------------------------------------
 
 # INPUT: folder containing ND2 (and optionally TIFF) stacks
-INPUT_FOLDER = "/Volumes/PortableSSD/53bp_images/1"
+INPUT_FOLDER = "/Volumes/PortableSSD/53bp1_images"
 
 # Base output directory
 BASE_OUT_DIR = "/Volumes/PortableSSD/53bp1_analysis"
@@ -111,7 +103,7 @@ NESTIN = dict(
     sigmas=(1, 2, 3),
     threshold="otsu",
     percentile=80,
-    soma_dilate_px=8,
+    nucleus_dilate_px=8,
 )
 
 # DAPI 3D mask (slicewise, conservative)
@@ -146,12 +138,144 @@ else:
 
 CELLPPOSE_MODEL = models.CellposeModel(device=device, model_type=MODEL_TYPE)
 
+
+# -------------------------------------------------------------------------
+# 2) Generic helpers (I/O, projections, overlays)
+# -------------------------------------------------------------------------
+
+def ensure_dir(p: Path):
+    p.mkdir(parents=True, exist_ok=True)
+
+
+def iter_stack_paths(input_path: str | Path) -> list[Path]:
+    """
+    Return all ND2 (and optionally TIFF) files in a directory.
+    """
+    p = Path(input_path)
+    if not p.is_dir():
+        raise FileNotFoundError(f"INPUT_FOLDER must be a directory: {input_path}")
+
+    exts = {".nd2", ".tif", ".tiff"}
+    return sorted([f for f in p.iterdir() if f.suffix.lower() in exts])
+
+
+def norm_img(a: np.ndarray) -> np.ndarray:
+    a = np.asarray(a, dtype=np.float32)
+    p1, p99 = np.percentile(a, [1, 99])
+    if not np.isfinite(p1) or not np.isfinite(p99) or p99 <= p1:
+        lo, hi = float(a.min()), float(a.max())
+        if hi <= lo:
+            hi = lo + 1.0
+    else:
+        lo, hi = p1, p99
+    return np.clip((a - lo) / (hi - lo + 1e-8), 0, 1)
+
+
+def save_raw_channel(img2d: np.ndarray, outpath: Path):
+    u8 = (norm_img(img2d) * 255.0 + 0.5).astype(np.uint8)
+    iio.imwrite(outpath, u8, compress_level=4)
+
+
+def _save_png(path: Path, img: np.ndarray):
+    img = img.astype(np.uint8, copy=False)
+    imsave(str(path), img, check_contrast=False)
+
+
+def project_from_czyx(arr_czyx: np.ndarray, mode: str) -> np.ndarray:
+    mode = mode.lower()
+    if mode == "max":
+        proj = arr_czyx.max(axis=1)
+        return proj.astype(arr_czyx.dtype, copy=False)
+    elif mode == "mean":
+        return arr_czyx.mean(axis=1, dtype=np.float32)
+    elif mode == "median":
+        return np.median(arr_czyx, axis=1).astype(np.float32, copy=False)
+    else:
+        raise ValueError(f"Unknown projection mode: {mode}")
+
+
+def load_stack_images_fullstack(stack_path: Path) -> list[tuple[str, np.ndarray]]:
+    """
+    Read ND2 or TIFF and return [(name, CZYX array)].
+    """
+    suffix = stack_path.suffix.lower()
+
+    if suffix == ".nd2":
+        with nd2.ND2File(str(stack_path)) as f:
+            arr = f.asarray()
+    else:
+        arr = tiff.imread(str(stack_path))
+
+    arr = np.asarray(arr)
+
+    if arr.ndim == 5:
+        # assume (T, Z, C, Y, X)
+        T, Z, C, Y, X = arr.shape
+        if T > 1:
+            print(f"[WARN] {stack_path.name}: T={T} > 1, using t=0.")
+        arr_t0 = arr[0]  # (Z, C, Y, X)
+        arr_czyx = np.transpose(arr_t0, (1, 0, 2, 3))  # (C, Z, Y, X)
+
+    elif arr.ndim == 4:
+        s0, s1, s2, s3 = arr.shape
+        if s0 <= 4 and s1 > 4:
+            # (C, Z, Y, X)
+            arr_czyx = arr
+        elif s1 <= 4 and s0 > 4:
+            # (Z, C, Y, X) -> (C, Z, Y, X)
+            arr_czyx = np.transpose(arr, (1, 0, 2, 3))
+        elif s3 <= 4:
+            # (Z, Y, X, C) -> (C, Z, Y, X)
+            Z, Y, X, C = arr.shape
+            arr_czyx = np.transpose(arr, (3, 0, 1, 2))
+        else:
+            raise ValueError(
+                f"Cannot infer C/Z axes for stack {stack_path.name} with shape {arr.shape}."
+            )
+
+    elif arr.ndim == 3:
+        # (Z, Y, X): single-channel stack
+        Z, Y, X = arr.shape
+        arr_czyx = arr[None, ...]  # (1, Z, Y, X)
+
+    else:
+        raise ValueError(
+            f"Stack {stack_path.name} has unsupported ndim={arr.ndim}, shape={arr.shape}."
+        )
+
+    print(f"Loaded stack {stack_path.name}. Shape CZYX={arr_czyx.shape}")
+    return [(stack_path.stem, arr_czyx)]
+
+
+def make_preview_dirs(root: Path) -> dict:
+    def _mkdirs(name: str) -> dict:
+        base = root / name
+        d = {
+            "raw":       base / "Raw",
+            "tophat":    base / "Tophat",
+            "threshold": base / "Threshold",
+            "mask":      base / "Mask",
+            "rp":        base / "Rp",
+            "merged":    base / "Merged",
+            "deconv":    base / "Deconv",
+        }
+        for p in d.values():
+            ensure_dir(p)
+        return d
+
+    return {
+        "dapi":   _mkdirs("dapi"),
+        "foci":   _mkdirs("53bp1"),
+        "nestin": _mkdirs("nestin"),
+    }
+
+
 # -------------------------------------------------------------------------
 # 3) Main pipeline
 # -------------------------------------------------------------------------
 
 def main():
-    run_time = get_current_time()
+    run_time = datetime.now().strftime("%Y%m%d_%H%M%S")
     out_root = Path(BASE_OUT_DIR) / f"Analysis_53BP1_{run_time}"
     ensure_dir(out_root)
 
@@ -163,6 +287,7 @@ def main():
     if not stack_paths:
         print(f"No ND2/TIFF files found in {INPUT_FOLDER}")
         return
+    print(f"\nFound {len(stack_paths)} stack file(s).")
 
     preview_dirs = make_preview_dirs(out_root) if SAVE_PREVIEWS else None
 
@@ -177,8 +302,8 @@ def main():
         "DAPI_area_px_2D", "DAPI_area_um2",
         "DAPI_volume_vox_3D", "DAPI_volume_um3",
         "Nestin_area_px_2D", "Nestin_area_um2",
-        "Nestin_area_px_2D_inSoma", "Nestin_area_um2_inSoma",
-        "Nestin_area_px_2D_outsideSoma", "Nestin_area_um2_outsideSoma",
+        "Nestin_area_px_2D_innucleus", "Nestin_area_um2_innucleus",
+        "Nestin_area_px_2D_outsidenucleus", "Nestin_area_um2_outsidenucleus",
         "Nestin_volume_vox_3D", "Nestin_volume_um3",
         "bad", "reason",
     ]
@@ -265,8 +390,8 @@ def main():
                     DAPI_area_px_2D=None, DAPI_area_um2=None,
                     DAPI_volume_vox_3D=None, DAPI_volume_um3=None,
                     Nestin_area_px_2D=None, Nestin_area_um2=None,
-                    Nestin_area_px_2D_inSoma=None, Nestin_area_um2_inSoma=None,
-                    Nestin_area_px_2D_outsideSoma=None, Nestin_area_um2_outsideSoma=None,
+                    Nestin_area_px_2D_innucleus=None, Nestin_area_um2_innucleus=None,
+                    Nestin_area_px_2D_outsidenucleus=None, Nestin_area_um2_outsidenucleus=None,
                     Nestin_volume_vox_3D=None, Nestin_volume_um3=None,
                     bad=True, reason="channel_out_of_range",
                 ))
@@ -325,8 +450,8 @@ def main():
                         DAPI_area_px_2D=0, DAPI_area_um2=0.0,
                         DAPI_volume_vox_3D=0, DAPI_volume_um3=0.0,
                         Nestin_area_px_2D=0, Nestin_area_um2=0.0,
-                        Nestin_area_px_2D_inSoma=0, Nestin_area_um2_inSoma=0.0,
-                        Nestin_area_px_2D_outsideSoma=0, Nestin_area_um2_outsideSoma=0.0,
+                        Nestin_area_px_2D_innucleus=0, Nestin_area_um2_innucleus=0.0,
+                        Nestin_area_px_2D_outsidenucleus=0, Nestin_area_um2_outsidenucleus=0.0,
                         Nestin_volume_vox_3D=0, Nestin_volume_um3=0.0,
                         bad=True, reason="no_nuclei",
                     ))
@@ -336,7 +461,7 @@ def main():
 
                 if SAVE_PREVIEWS and preview_dirs is not None:
                     dapi_ov = dapi_overlay(u8_dapi, nuc_lab, color=(255, 255, 0), thick=2)
-                    save_png(
+                    _save_png(
                         preview_dirs["dapi"]["rp"]
                         / f"{img_name}_{proj_label}_DAPI_nuclei_overlay.png",
                         dapi_ov,
@@ -352,7 +477,7 @@ def main():
                     f_enh_mip,         # (Y,X) float  <-- 2D enhancement map
                 ) = detect_53bp1_foci_3d_with_optional_deconv(
                     foci_raw_zyx=foci_zyx,
-                    nuc_lab_zyx=nuc_lab,     # pass 2D nuclei labels (do NOT expand to 3D here)
+                    nuc_lab_zyx=nuc_lab,     # ✅ pass 2D nuclei labels (do NOT expand to 3D here)
                     params=FOCI,
                     deconv_debug_dir=None,
                     img_name=img_name,
@@ -370,7 +495,7 @@ def main():
                         if 0 <= yy < rp.shape[0] and 0 <= xx < rp.shape[1]:
                             cv2.circle(rp, (xx, yy), 3, (0, 255, 0), 1, cv2.LINE_AA)
 
-                    save_png(
+                    _save_png(
                         preview_dirs["foci"]["rp"]
                         / f"{img_name}_{proj_label}_foci_rp.png",
                         rp,
@@ -380,7 +505,7 @@ def main():
                     merged[foci_mask_mip] = (0, 255, 0)
                     bnd = find_boundaries(foci_mask_mip, mode="outer")
                     merged[bnd] = (255, 255, 0)
-                    save_png(
+                    _save_png(
                         preview_dirs["foci"]["merged"]
                         / f"{img_name}_{proj_label}_foci_merged.png",
                         merged,
@@ -390,22 +515,22 @@ def main():
                     enh = f_enh_mip.astype(np.float32, copy=False)
                     p_hi = float(np.percentile(enh, 99.5)) if np.any(enh > 0) else 1.0
                     enh_u8 = (np.clip(enh / (p_hi + 1e-8), 0, 1) * 255).astype(np.uint8)
-                    save_png(
+                    _save_png(
                         preview_dirs["foci"]["tophat"]
                         / f"{img_name}_{proj_label}_foci_enhanced.png",
                         enh_u8,
                     )
 
-                    save_png(
+                    _save_png(
                         preview_dirs["foci"]["mask"]
                         / f"{img_name}_{proj_label}_foci_mask.png",
                         (foci_mask_mip.astype(np.uint8) * 255),
                     )
 
                 # -------------------------------------------------
-                # 3) Nestin 2D mask + soma/extras + overlays
+                # 3) Nestin 2D mask + nucleus/branch + overlays
                 # -------------------------------------------------
-                nest2d_mask, nest2d_in_soma, nest2d_out_soma, nest_gate_u8, nest_tube_u8 = nestin_2d_parts(
+                nest2d_mask, nest2d_in_nucleus, nest2d_out_nucleus, nest_gate_u8, nest_tube_u8 = nestin_2d_parts(
                     u8_nest,
                     nuc_lab=nuc_lab,
                     params=NESTIN,
@@ -413,7 +538,7 @@ def main():
 
                 if SAVE_PREVIEWS and preview_dirs is not None:
                     nest_ov = nestin_overlay(u8_nest, nest2d_mask, nuc_lab)
-                    save_png(
+                    _save_png(
                         preview_dirs["nestin"]["rp"]
                         / f"{img_name}_{proj_label}_nestin_overlay.png",
                         nest_ov,
@@ -421,23 +546,23 @@ def main():
                     base = np.dstack([u8_nest] * 3)
                     bnd = find_boundaries(nest2d_mask, mode="outer")
                     base[bnd] = (0, 255, 255)  # cyan
-                    save_png(
+                    _save_png(
                         preview_dirs["nestin"]["rp"] / f"{img_name}_{proj_label}_nestin_overlay_NO_NUCLEI.png",
                         base,
                     )
 
-                    save_png(
+                    _save_png(
                         preview_dirs["nestin"]["tophat"]
                         / f"{img_name}_{proj_label}_nestin_gate.png",
                         nest_gate_u8,
                     )
                     if nest_tube_u8 is not None:
-                        save_png(
+                        _save_png(
                             preview_dirs["nestin"]["threshold"]
                             / f"{img_name}_{proj_label}_nestin_tubeness.png",
                             nest_tube_u8,
                         )
-                    save_png(
+                    _save_png(
                         preview_dirs["nestin"]["mask"]
                         / f"{img_name}_{proj_label}_nestin_mask.png",
                         (nest2d_mask.astype(np.uint8) * 255),
@@ -457,7 +582,7 @@ def main():
                 else:
                     nestin_out_dir = out_root
 
-                nestin_metrics, nestin_mask3d, nestin_skel3d, nestin_soma3d = analyze_nestin_3d(
+                nestin_metrics, nestin_mask3d, nestin_skel3d, nucleus_mask3d = analyze_nestin_3d(
                     nestin_zyx=nestin_zyx,
                     nuc_lab_zyx=nuc_lab_zyx,
                     out_dir=nestin_out_dir,
@@ -466,7 +591,7 @@ def main():
                     z_size_um=Z_SIZE_UM,
                     projection_mode=proj_mode,
                     params_2d=NESTIN,
-                    soma_dilate_px=NESTIN["soma_dilate_px"],
+                    nucleus_dilate_px=int(NESTIN.get("nucleus_dilate_px", 8)),
                     export_previews=SAVE_PREVIEWS,
                 )
 
@@ -498,12 +623,12 @@ def main():
                 dapi_um3 = float(dapi_vox) * (PIXEL_SIZE_UM ** 2) * Z_SIZE_UM
 
                 nest_area_px_2d        = int(nest2d_mask.sum())
-                nest_area_px_2d_soma   = int(nest2d_in_soma.sum())
-                nest_area_px_2d_extras = int(nest2d_out_soma.sum())
+                nest_area_px_2d_nucleus   = int(nest2d_in_nucleus.sum())
+                nest_area_px_2d_branch = int(nest2d_out_nucleus.sum())
 
                 nest_area_um2        = nest_area_px_2d        * (PIXEL_SIZE_UM ** 2)
-                nest_area_um2_soma   = nest_area_px_2d_soma   * (PIXEL_SIZE_UM ** 2)
-                nest_area_um2_extras = nest_area_px_2d_extras * (PIXEL_SIZE_UM ** 2)
+                nest_area_um2_nucleus   = nest_area_px_2d_nucleus   * (PIXEL_SIZE_UM ** 2)
+                nest_area_um2_branch = nest_area_px_2d_branch * (PIXEL_SIZE_UM ** 2)
 
                 nestin_vox = int(nestin_mask3d.sum())
                 nestin_um3 = float(nestin_vox) * (PIXEL_SIZE_UM ** 2) * Z_SIZE_UM
@@ -518,10 +643,10 @@ def main():
                     DAPI_volume_um3=dapi_um3,
                     Nestin_area_px_2D=nest_area_px_2d,
                     Nestin_area_um2=nest_area_um2,
-                    Nestin_area_px_2D_inSoma=nest_area_px_2d_soma,
-                    Nestin_area_um2_inSoma=nest_area_um2_soma,
-                    Nestin_area_px_2D_outsideSoma=nest_area_px_2d_extras,
-                    Nestin_area_um2_outsideSoma=nest_area_um2_extras,
+                    Nestin_area_px_2D_innucleus=nest_area_px_2d_nucleus,
+                    Nestin_area_um2_innucleus=nest_area_um2_nucleus,
+                    Nestin_area_px_2D_outsidenucleus=nest_area_px_2d_branch,
+                    Nestin_area_um2_outsidenucleus=nest_area_um2_branch,
                     Nestin_volume_vox_3D=nestin_vox,
                     Nestin_volume_um3=nestin_um3,
                     bad=False,
@@ -544,8 +669,8 @@ def main():
                     DAPI_area_px_2D=None, DAPI_area_um2=None,
                     DAPI_volume_vox_3D=None, DAPI_volume_um3=None,
                     Nestin_area_px_2D=None, Nestin_area_um2=None,
-                    Nestin_area_px_2D_inSoma=None, Nestin_area_um2_inSoma=None,
-                    Nestin_area_px_2D_outsideSoma=None, Nestin_area_um2_outsideSoma=None,
+                    Nestin_area_px_2D_innucleus=None, Nestin_area_um2_innucleus=None,
+                    Nestin_area_px_2D_outsidenucleus=None, Nestin_area_um2_outsidenucleus=None,
                     Nestin_volume_vox_3D=None, Nestin_volume_um3=None,
                     bad=True, reason=str(e),
                 ))
