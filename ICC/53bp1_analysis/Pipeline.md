@@ -8,10 +8,10 @@ This workflow implements a combined image-analysis pipeline for microscopy stack
 ## What this pipeline does
 
 ### High-level logic 
-The pipeline iterates over microscopy **stacks** and then over **images within each stack**, extracts the 3 channels, creates a projection (max/mean/median depending on your choice), and then runs three channel-specific workflows: **DAPI**, **53BP1**, **Nestin**. 
+The pipeline iterates over microscopy **stacks** and then over **images within each stack**, extracts the 3 channels, creates a projection, and then runs three channel-specific workflows: **DAPI**, **53BP1**, **Nestin**. 
 
-### Outputs (typical)
-At the end, you should have:
+### Outputs 
+At the end, the outputs produced are the following:
 - **Per-nucleus table** (nucleus ID, 2D/3D morphology, intensity metrics, etc.)
 - **Per-nucleus foci table** (53BP1 peaks/foci counts per nucleus, foci intensities, QC flags)
 - **Nestin 2D metrics** (area/coverage, region stats, intensity/texture metrics if used)
@@ -22,22 +22,21 @@ At the end, you should have:
 ## Input data assumptions
 
 ### Required
-- A multichannel microscopy stack that contains at least:
+1. A multichannel microscopy stack that contains at least:
   - DAPI channel
   - 53BP1 channel
   - Nestin channel
-- Z-stacks are expected for 3D steps (DAPI 3D volume + Nestin 3D).
+2. Z-stacks are expected for 3D steps (DAPI 3D volume + Nestin 3D).
 
 ### Expected format
-- The overview diagram assumes stack handling in **CZYX** ordering (or conversion to it).
-- The DAPI workflow explicitly starts from **Extract DAPI_ZYX**.  
-- The pipeline extracts **3 channels: DAPI, 53BP1, Nestin**. 
+- The overview diagram assumes stack handling in **CZYX** ordering.
+- As 3 channels are analysed, the pipeline expects 3 channels. 
 
 ---
 
 ## Pipeline steps in detail
 
-## 1) Stack loop and image loop (or field loop)
+## 1) Stack loop and image loop
 1. Load a stack.
 2. Check whether the stack contains images.
 3. Extract three channels (DAPI, 53BP1, Nestin).
@@ -49,10 +48,12 @@ This is the "orchestration layer" that calls the three modules below.
 
 ![Pipeline overview](/Flowcharts/1_53BP1_analysis.jpg)
 
-## 2) DAPI workflow (nuclei segmentation + 2D/3D metrics)
+## 2) DAPI workflow (nuclei segmentation + 2D/2.5D metrics)
 The DAPI branch is responsible for **nucleus detection/segmentation** and generating a **label image** that can be used to assign foci to nuclei.
 
-Steps (as in the DAPI diagram): 
+It is noteworthy that this pipeline processes DAPI image stacks (Z, Y, X) but not in a true 3D segmentation. Instead, we generated a pseudo-3D (2.5D) DAPI mask by thresholding and cleaning each Z-slice independently and stacking the results into a 3D boolean volume. This produces a volume-shaped mask that is useful for restricting downstream analysis in 3D stacks, but it should be interpreted as slice-wise thresholding since it's not a true 3D instance segmentation (no cross-slice linking/3D object modeling).
+
+Steps: 
 1. Extract DAPI in ZYX order.
 2. Normalize to uint8.
 3. Max intensity projection.
@@ -61,8 +62,8 @@ Steps (as in the DAPI diagram):
 6. If no nuclei found → stop DAPI branch for that image.
 7. If nuclei found:
    - Count nuclei
-   - Expand to 3D and repeat over Z-stack (construct 3D DAPI mask)
-   - Compute 2D metrics and 3D volume
+   - Expand to 2.5D and repeat over Z-stack (construct a 3D DAPI mask)
+   - Compute 2D metrics and 2.5D volume
 8. Save previews:
    - DAPI overlay
    - Raw channel preview
