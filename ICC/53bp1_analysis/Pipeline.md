@@ -8,7 +8,7 @@ This workflow implements a combined image-analysis pipeline for microscopy stack
 ## What this pipeline does
 
 ### High-level logic 
-The pipeline iterates over microscopy **stacks** and then over **images within each stack**, extracts the 3 channels, creates a projection (max/mean/median depending on your choice), and then runs three channel-specific workflows: **DAPI**, **53BP1**, **Nestin**. :contentReference[oaicite:4]{index=4}
+The pipeline iterates over microscopy **stacks** and then over **images within each stack**, extracts the 3 channels, creates a projection (max/mean/median depending on your choice), and then runs three channel-specific workflows: **DAPI**, **53BP1**, **Nestin**. 
 
 ### Outputs (typical)
 At the end, you should have:
@@ -43,7 +43,7 @@ At the end, you should have:
 3. Extract three channels (DAPI, 53BP1, Nestin).
 4. Create a projection (Max/Mean/Median) for 2D-based steps and previews.
 5. Run the per-channel workflows.
-6. Continue until no stacks remain. :contentReference[oaicite:10]{index=10}  
+6. Continue until no stacks remain.
 
 This is the "orchestration layer" that calls the three modules below.
 
@@ -52,7 +52,7 @@ This is the "orchestration layer" that calls the three modules below.
 ## 2) DAPI workflow (nuclei segmentation + 2D/3D metrics)
 The DAPI branch is responsible for **nucleus detection/segmentation** and generating a **label image** that can be used to assign foci to nuclei.
 
-Steps (as in the DAPI diagram): :contentReference[oaicite:11]{index=11}
+Steps (as in the DAPI diagram): 
 1. Extract DAPI in ZYX order.
 2. Normalize to uint8.
 3. Max intensity projection.
@@ -75,7 +75,7 @@ Steps (as in the DAPI diagram): :contentReference[oaicite:11]{index=11}
 ![Pipeline overview](/Flowcharts/1_DAPI.jpg)
 
 ## 3) 53BP1 workflow (foci detection + filtering + per-nucleus metrics)
-The 53BP1 branch detects foci using filtering + peak detection, then counts foci and stores per-nucleus foci metrics. :contentReference[oaicite:12]{index=12}
+The 53BP1 branch detects foci using filtering + peak detection, then counts foci and stores per-nucleus foci metrics. 
 
 Steps:
 1. Extract 53BP1 3D stack
@@ -98,7 +98,7 @@ Steps:
 ![Pipeline overview](/Flowcharts/1_53BP1.jpg)
 
 ## 4) Nestin workflow (2D + 3D + skeleton graph metrics)
-Nestin is analyzed in **two branches**: a 2D projection workflow and a 3D full-stack workflow, then combined into a single Nestin metrics output. :contentReference[oaicite:13]{index=13}
+Nestin is analyzed in **two branches**: a 2D projection workflow and a 3D full-stack workflow, then combined into a single Nestin metrics output. 
 
 ### 4A) 2D pipeline (projection-based)
 1. Extract Nestin 3D stack
