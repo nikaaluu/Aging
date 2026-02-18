@@ -30,7 +30,7 @@ At the end, the outputs produced are the following:
 
 ### Expected format
 - The overview diagram assumes stack handling in **CZYX** ordering.
-- As 3 channels are analysed, the pipeline expects 3 channels. 
+- The folder arrangement needed for the analysis can be as since in the figure below. 
 
 ---
 
