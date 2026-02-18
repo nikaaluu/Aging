@@ -23,9 +23,9 @@ At the end, the outputs produced are the following:
 
 ### Required
 1. A multichannel microscopy stack that contains at least:
-    - DAPI channel
-    - 53BP1 channel
-    - Nestin channel
+   - DAPI channel
+   - 53BP1 channel
+   - Nestin channel
 2. Z-stacks are expected for 3D steps (DAPI 3D volume + Nestin 3D).
 
 ### Expected format
