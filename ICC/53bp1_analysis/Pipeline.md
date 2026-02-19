@@ -36,9 +36,10 @@ At the end, the outputs produced are:
    - Nestin channel
 2. Z-stacks are expected for steps that operate on full volumes.
 
-### Expected format
+## Expected format
+
 - The overview diagram assumes stack handling in **CZYX** ordering.
-- The folder arrangement needed for the analysis can be as since in the figure below. 
+- The folder arrangement needed for the analysis can be as follows:
 
 ```mermaid
 flowchart TB
@@ -81,6 +82,7 @@ flowchart TB
     N5 --> N6[Merged/]
     N6 --> N7[Deconv/]
   end
+
 ---
 
 ## Pipeline steps in detail
