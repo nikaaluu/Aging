@@ -8,16 +8,24 @@ This workflow implements a combined image-analysis pipeline for microscopy stack
 ## What this pipeline does
 
 ### High-level logic 
-The pipeline iterates over microscopy **stacks** and then over **images within each stack**, extracts the 3 channels, creates a projection, and then runs three channel-specific workflows: **DAPI**, **53BP1**, **Nestin**. 
+The pipeline iterates over microscopy **stacks** and then over **images within each stack**, extracts the channels, creates a projection, and then runs three channel-specific workflows: **DAPI**, **53BP1**, **Nestin**. 
 
 ### Outputs 
-At the end, the outputs produced are the following:
-- **Per-nucleus table** (nucleus ID, 2D/3D morphology, intensity metrics, etc.)
-- **Per-nucleus foci table** (53BP1 peaks/foci counts per nucleus, foci intensities, QC flags)
-- **Nestin 2D metrics** (area/coverage, region stats, intensity/texture metrics if used)
-- **Nestin 3D metrics** (volumes, region separation stats)
-- **Nestin skeleton/graph metrics** (branch counts, lengths, connectivity stats)
-- **Preview images / QC overlays** per module (segmentation overlays, foci overlays, masks/skeletons)
+At the end, the outputs produced are:
+- **Per-nucleus table** 
+  Nucleus ID, 2D morphology, (optional) 2.5D/volume proxy, DAPI intensity metrics, QC flags.
+- **Per-nucleus foci table** 
+  53BP1 peaks/foci counts per nucleus, foci intensities, QC flags.
+- **Nestin 2D metrics** 
+  Area/coverage, region stats, intensity/texture metrics if used.
+- **Nestin 3D metrics** 
+  Volumes, region separation stats.
+- **Nestin skeleton/graph metrics** 
+  Branch counts, lengths, connectivity stats.
+- **Preview images / QC overlays** per module 
+  Segmentation overlays, foci overlays, masks/skeletons
+
+> **Important dependency:** DAPI runs first and produces the **nucleus label map / mask** used by LaminB1/FOXA2/SOX2 for “per-nucleus” aggregation.
 
 ## Input data assumptions
 
@@ -26,11 +34,53 @@ At the end, the outputs produced are the following:
    - DAPI channel
    - 53BP1 channel
    - Nestin channel
-2. Z-stacks are expected for 3D steps (DAPI 3D volume + Nestin 3D).
+2. Z-stacks are expected for steps that operate on full volumes.
 
 ### Expected format
 - The overview diagram assumes stack handling in **CZYX** ordering.
 - The folder arrangement needed for the analysis can be as since in the figure below. 
+
+
+flowchart TB
+  A[Analysis_53BP1_YYYYMMDD_HHMMSS/] --> R[Results.csv]
+  A --> C[CORRUPTED_nd2_files.csv]
+
+  A --> D[DAPI/]
+  A --> F[53BP1/]
+  A --> N[Nestin/]
+
+  subgraph DAPI_pipeline [DAPI pipeline folders]
+    direction TB
+    D --> D1[Raw/]
+    D1 --> D2[Tophat/]
+    D2 --> D3[Threshold/]
+    D3 --> D4[Mask/]
+    D4 --> D5[Rp/]
+    D5 --> D6[Merged/]
+    D6 --> D7[Deconv/]
+  end
+
+  subgraph BP1_pipeline [53BP1 pipeline folders]
+    direction TB
+    F --> F1[Raw/]
+    F1 --> F2[Tophat/]
+    F2 --> F3[Threshold/]
+    F3 --> F4[Mask/]
+    F4 --> F5[Rp/]
+    F5 --> F6[Merged/]
+    F6 --> F7[Deconv/]
+  end
+
+  subgraph Nestin_pipeline [Nestin pipeline folders]
+    direction TB
+    N --> N1[Raw/]
+    N1 --> N2[Tophat/]
+    N2 --> N3[Threshold/]
+    N3 --> N4[Mask/]
+    N4 --> N5[Rp/]
+    N5 --> N6[Merged/]
+    N6 --> N7[Deconv/]
+  end
 
 ---
 

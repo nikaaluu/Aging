@@ -12,8 +12,8 @@ This workflow implements a combined image-analysis pipeline for microscopy stack
 The pipeline iterates over microscopy **stacks** and then over **images within each stack**, extracts the channels, creates a projection, and then runs four channel-specific workflows: **DAPI**, **LaminB1**, **FOXA2**, **SOX2**.
 
 ### Outputs
-At the end, the outputs produced are typically:
-- **Per-nucleus table (DAPI)**  
+At the end, the outputs produced are:
+- **Per-nucleus table**  
   Nucleus ID, 2D morphology, (optional) 2.5D/volume proxy, DAPI intensity metrics, QC flags.
 - **LaminB1 per-nucleus metrics**  
   Annulus/rim features, rim/core ratios, thickness proxies, classification (e.g., “healthy vs loss”), QC flags.
@@ -34,7 +34,7 @@ At the end, the outputs produced are typically:
    - LaminB1 channel
    - FOXA2 channel
    - SOX2 channel
-2. Z-stacks are expected for steps that operate on full volumes (or 2.5D proxies).
+2. Z-stacks are expected for steps that operate on full volumes.
 
 ### Expected format
 - The overview diagram assumes stack handling in **CZYX** ordering.
@@ -164,27 +164,6 @@ It follows the same logic pattern as FOXA2, with an additional **aggregate stati
   - QC flags (if used)
 - **Aggregate statistics** (image-level summary derived from per-nucleus data)
   - e.g., mean/median across nuclei, distributions, counts, etc. (as implemented)
-
----
-
-## Module overview 
-
-### DAPI module (nuclei segmentation)
-- Input: DAPI (3D stack)
-- Output: nucleus label image + per-nucleus morphology/intensity metrics
-- Role: provides nucleus IDs / masks for downstream modules
-
-### LaminB1 module (nuclear rim signal)
-- Input: LaminB1 (3D stack) + nucleus mask/labels from DAPI
-- Output: rim/annulus metrics + classification + QC previews
-
-### FOXA2 module (per-nucleus intensity)
-- Input: FOXA2 (3D stack) + nucleus mask/labels from DAPI
-- Output: per-nucleus intensity stats + bright voxel metrics + QC previews
-
-### SOX2 module (per-nucleus intensity)
-- Input: SOX2 (3D stack) + nucleus mask/labels from DAPI
-- Output: per-nucleus intensity stats + bright voxel metrics + QC previews
 
 ---
 
