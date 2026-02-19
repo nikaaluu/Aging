@@ -36,30 +36,30 @@ At the end, the outputs produced are the following:
 
 ## Pipeline steps in detail
 
-## 1) Stack loop and image loop
-1. Load a stack.
-2. Check whether the stack contains images.
-3. Extract three channels (DAPI, 53BP1, Nestin).
-4. Create a projection (Max/Mean/Median) for 2D-based steps and previews.
-5. Run the per-channel workflows.
-6. Continue until no stacks remain.
-
-This is the "orchestration layer" that calls the three modules below.
+## 1) Stack loop and image loop (orchestration layer)
+1. Check whether any stacks are available.
+2. Load a stack.
+3. Check whether the stack contains images.
+4. Extract **three channels** (DAPI, 53BP1, Nestin).
+5. Create a projection (Max/Mean/Median) for 2D-based steps and previews/QC overlays.
+6. Run the per-channel workflows.
+7. Repeat for the next image in the stack.
+8. Repeat for the next stack until none remain
 
 ![Pipeline overview](/Flowcharts/1_53BP1_analysis.jpg)
 
 ## 2) DAPI workflow (nuclei segmentation + 2D/2.5D metrics)
-The DAPI branch is responsible for **nucleus detection/segmentation** and generating a **label image** that can be used to assign foci to nuclei.
+The DAPI module is responsible for **nucleus detection/segmentation** and generating a **label image** that can be used to assign foci to nuclei.
 
 It is noteworthy that this pipeline processes DAPI image stacks (Z, Y, X) but not in a true 3D segmentation. Instead, we generated a pseudo-3D (2.5D) DAPI mask by thresholding and cleaning each Z-slice independently and stacking the results into a 3D boolean volume. This produces a volume-shaped mask that is useful for restricting downstream analysis in 3D stacks, but it should be interpreted as slice-wise thresholding since it's not a true 3D instance segmentation (no cross-slice linking/3D object modeling).
 
-Steps: 
+### Steps: 
 1. Extract DAPI in ZYX order.
 2. Normalize to uint8.
 3. Max intensity projection.
 4. Segment nuclei with **Cellpose** (model: `cyto3`).
 5. Obtain nucleus label image.
-6. If no nuclei found → stop DAPI branch for that image.
+6. If no nuclei found → stop DAPI module for that image.
 7. If nuclei found:
    - Count nuclei
    - Expand to 2.5D and repeat over Z-stack (construct a 3D DAPI mask)
@@ -76,7 +76,7 @@ Steps:
 ![Pipeline overview](/Flowcharts/1_DAPI.jpg)
 
 ## 3) 53BP1 workflow (foci detection + filtering + per-nucleus metrics)
-The 53BP1 branch detects foci using filtering + peak detection, then counts foci and stores per-nucleus foci metrics. 
+The 53BP1 module detects foci using filtering + peak detection, then counts foci and stores per-nucleus foci metrics. 
 
 Steps:
 1. Extract 53BP1 3D stack
@@ -99,7 +99,7 @@ Steps:
 ![Pipeline overview](/Flowcharts/1_53BP1.jpg)
 
 ## 4) Nestin workflow (2D + 3D + skeleton graph metrics)
-Nestin is analyzed in **two branches**: a 2D projection workflow and a 3D full-stack workflow, then combined into a single Nestin metrics output. 
+Nestin is analyzed in **two modules**: a 2D projection workflow and a 3D full-stack workflow, then combined into a single Nestin metrics output. 
 
 ### 4A) 2D pipeline (projection-based)
 1. Extract Nestin 3D stack
