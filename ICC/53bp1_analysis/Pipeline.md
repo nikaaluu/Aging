@@ -36,12 +36,11 @@ At the end, the outputs produced are:
    - Nestin channel
 2. Z-stacks are expected for steps that operate on full volumes.
 
-## Expected format
-
+### Expected format
 - The overview diagram assumes stack handling in **CZYX** ordering.
-- The folder arrangement needed for the analysis can be as follows:
+- The folder arrangement needed for the analysis can be as since in the figure below. 
 
-```mermaid
+´´´mermaid
 flowchart TB
   A[Analysis_53BP1_YYYYMMDD_HHMMSS/] --> R[Results.csv]
   A --> C[CORRUPTED_nd2_files.csv]
@@ -50,7 +49,7 @@ flowchart TB
   A --> F[53BP1/]
   A --> N[Nestin/]
 
-  subgraph DAPI_pipeline["DAPI pipeline folders"]
+  subgraph DAPI_pipeline[DAPI pipeline folders]
     direction TB
     D --> D1[Raw/]
     D1 --> D2[Tophat/]
@@ -61,7 +60,7 @@ flowchart TB
     D6 --> D7[Deconv/]
   end
 
-  subgraph BP1_pipeline["53BP1 pipeline folders"]
+  subgraph BP1_pipeline[53BP1 pipeline folders]
     direction TB
     F --> F1[Raw/]
     F1 --> F2[Tophat/]
@@ -72,7 +71,7 @@ flowchart TB
     F6 --> F7[Deconv/]
   end
 
-  subgraph Nestin_pipeline["Nestin pipeline folders"]
+  subgraph Nestin_pipeline[Nestin pipeline folders]
     direction TB
     N --> N1[Raw/]
     N1 --> N2[Tophat/]
