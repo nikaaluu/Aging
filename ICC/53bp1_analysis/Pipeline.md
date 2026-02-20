@@ -40,47 +40,7 @@ At the end, the outputs produced are:
 - The overview diagram assumes stack handling in **CZYX** ordering.
 - The folder arrangement needed for the analysis can be as since in the figure below. 
 
-´´´mermaid
-flowchart TB
-  A[Analysis_53BP1_YYYYMMDD_HHMMSS/] --> R[Results.csv]
-  A --> C[CORRUPTED_nd2_files.csv]
-
-  A --> D[DAPI/]
-  A --> F[53BP1/]
-  A --> N[Nestin/]
-
-  subgraph DAPI_pipeline[DAPI pipeline folders]
-    direction TB
-    D --> D1[Raw/]
-    D1 --> D2[Tophat/]
-    D2 --> D3[Threshold/]
-    D3 --> D4[Mask/]
-    D4 --> D5[Rp/]
-    D5 --> D6[Merged/]
-    D6 --> D7[Deconv/]
-  end
-
-  subgraph BP1_pipeline[53BP1 pipeline folders]
-    direction TB
-    F --> F1[Raw/]
-    F1 --> F2[Tophat/]
-    F2 --> F3[Threshold/]
-    F3 --> F4[Mask/]
-    F4 --> F5[Rp/]
-    F5 --> F6[Merged/]
-    F6 --> F7[Deconv/]
-  end
-
-  subgraph Nestin_pipeline[Nestin pipeline folders]
-    direction TB
-    N --> N1[Raw/]
-    N1 --> N2[Tophat/]
-    N2 --> N3[Threshold/]
-    N3 --> N4[Mask/]
-    N4 --> N5[Rp/]
-    N5 --> N6[Merged/]
-    N6 --> N7[Deconv/]
-  end
+![Pipeline overview](Flowcharts/1_53BP1_Output_good.png)
 
 ---
 
@@ -96,7 +56,7 @@ flowchart TB
 7. Repeat for the next image in the stack.
 8. Repeat for the next stack until none remain
 
-![Pipeline overview](/Flowcharts/1_53BP1_analysis.jpg)
+![Pipeline overview](Flowcharts/1_53BP1_analysis.jpg)
 
 ## 2) DAPI workflow (nuclei segmentation + 2D/2.5D metrics)
 The DAPI module is responsible for **nucleus detection/segmentation** and generating a **label image** that can be used to assign foci to nuclei.
@@ -123,7 +83,7 @@ It is noteworthy that this pipeline processes DAPI image stacks (Z, Y, X) but no
   - Assigning 53BP1 foci to nuclei
   - Normalizing foci counts per nucleus
 
-![Pipeline overview](/Flowcharts/1_DAPI.jpg)
+![Pipeline overview](Flowcharts/1_DAPI.jpg)
 
 ## 3) 53BP1 workflow (foci detection + filtering + per-nucleus metrics)
 The 53BP1 module detects foci using filtering + peak detection, then counts foci and stores per-nucleus foci metrics. 
@@ -146,7 +106,7 @@ Steps:
   - Assign each detected peak to a nucleus (or exclude if outside)
   - Aggregate counts/metrics per nucleus
 
-![Pipeline overview](/Flowcharts/1_53BP1.jpg)
+![Pipeline overview](Flowcharts/1_53BP1.jpg)
 
 ## 4) Nestin workflow (2D + 3D + skeleton graph metrics)
 Nestin is analyzed in **two modules**: a 2D projection workflow and a 3D full-stack workflow, then combined into a single Nestin metrics output. 
@@ -173,4 +133,4 @@ Nestin is analyzed in **two modules**: a 2D projection workflow and a 3D full-st
 ### 4C) Combined output
 - Nestin metrics are combined: **2D + 3D** into a single result table/artifact. 
 
-![Pipeline overview](/Flowcharts/1_NESTIN.jpg)
+![Pipeline overview](Flowcharts/1_NESTIN.jpg)
