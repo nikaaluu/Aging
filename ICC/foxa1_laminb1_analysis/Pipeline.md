@@ -81,7 +81,7 @@ Steps:
   - Assigning 53BP1 foci to nuclei
   - Normalizing foci counts per nucleus
 
-![Pipeline overview](Flowcharts/1_DAPI.jpg)
+![DAPI](Flowcharts/1_DAPI.jpg)
 
 ## 3) LaminB1 Workflow (Rim/Annulus Signal + Classification)
 This module analyzes **LaminB1** signal at the **nuclear boundary** using a DAPI-derived nucleus mask/label image. It focuses on rim/annulus features to support classification such as **Healthy vs Loss**, and produces per-nucleus metrics.
@@ -98,7 +98,7 @@ This module analyzes **LaminB1** signal at the **nuclear boundary** using a DAPI
    - Thickness proxy
 8. Save classification + metrics
 
-![Pipeline overview](Flowcharts/3_LAMINB1.jpg)
+![LaminB1](Flowcharts/3_LAMINB1.jpg)
 
 #### The Outputs Produced for this specific module:
 - **Per-nucleus LaminB1 metrics**
@@ -127,7 +127,7 @@ This module computes **per-nucleus FOXA2 intensity** features by masking the FOX
 6. Calculate bright fraction
 7. Save per-nucleus FOXA2 metrics
 
-![Pipeline overview](Flowcharts/3_FOXA2.jpg)
+![FoxA2](Flowcharts/3_FOXA2.jpg)
 
 #### The Outputs Produced for this specific module:
 - **Per-nucleus FOXA2 metrics**
@@ -154,7 +154,7 @@ It follows the same logic pattern as FOXA2, with an additional **aggregate stati
 7. Aggregate statistics
 8. Save SOX2 3D metrics
 
-![Pipeline overview](Flowcharts/2_SOX2.jpg)
+![SOX2](Flowcharts/2_SOX2.jpg)
 
 #### The Outputs Produced for this specific module:
 - **Per-nucleus SOX2 metrics**
