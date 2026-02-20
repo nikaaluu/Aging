@@ -40,7 +40,7 @@ At the end, the outputs produced are:
 - The overview diagram assumes stack handling in **CZYX** ordering.
 - The folder arrangement needed for the analysis can be as since in the figure below. 
 
-![Pipeline overview](Flowcharts/1_53BP1_Output_good.png)
+![Pipeline overview](../Flowcharts/1_53BP1_Output_good.png)
 
 ---
 
@@ -56,7 +56,7 @@ At the end, the outputs produced are:
 7. Repeat for the next image in the stack.
 8. Repeat for the next stack until none remain
 
-![Pipeline overview](Flowcharts/1_53BP1_analysis.jpg)
+![Pipeline overview](../Flowcharts/1_53BP1_analysis.jpg)
 
 ## 2) DAPI workflow (nuclei segmentation + 2D/2.5D metrics)
 The DAPI module is responsible for **nucleus detection/segmentation** and generating a **label image** that can be used to assign foci to nuclei.
@@ -83,7 +83,7 @@ It is noteworthy that this pipeline processes DAPI image stacks (Z, Y, X) but no
   - Assigning 53BP1 foci to nuclei
   - Normalizing foci counts per nucleus
 
-![DAPI](Flowcharts/1_DAPI.jpg)
+![DAPI](../Flowcharts/1_DAPI.jpg)
 
 ## 3) 53BP1 workflow (foci detection + filtering + per-nucleus metrics)
 The 53BP1 module detects foci using filtering + peak detection, then counts foci and stores per-nucleus foci metrics. 
@@ -106,7 +106,7 @@ Steps:
   - Assign each detected peak to a nucleus (or exclude if outside)
   - Aggregate counts/metrics per nucleus
 
-![53BP1](Flowcharts/1_53BP1.jpg)
+![53BP1](../Flowcharts/1_53BP1.jpg)
 
 ## 4) Nestin workflow (2D + 3D + skeleton graph metrics)
 Nestin is analyzed in **two modules**: a 2D projection workflow and a 3D full-stack workflow, then combined into a single Nestin metrics output. 
@@ -133,4 +133,4 @@ Nestin is analyzed in **two modules**: a 2D projection workflow and a 3D full-st
 ### 4C) Combined output
 - Nestin metrics are combined: **2D + 3D** into a single result table/artifact. 
 
-![Nestin](Flowcharts/1_NESTIN.jpg)
+![Nestin](../Flowcharts/1_NESTIN.jpg)
