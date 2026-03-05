@@ -24,7 +24,7 @@ At the end, the outputs produced are:
 - **Preview images / QC overlays** per module  
   Nuclei overlays, masked intensity previews, annulus overlays, classification previews, etc.
 
-> **Important dependency:** DAPI runs first and produces the **nucleus label map / mask** used by LaminB1/FOXA2/SOX2 for “per-nucleus” aggregation.
+> **Important dependency:** DAPI runs first and produces the **nucleus label map / mask** used by FOXA2/SOX2 for “per-nucleus” aggregation.
 
 ## Input data assumptions
 
@@ -54,7 +54,7 @@ At the end, the outputs produced are:
 7. Repeat for the next image in the stack.
 8. Repeat for the next stack until none remain.
 
-![Pipeline overview](../Flowcharts/FOXA2_LaminB1_Analysis.jpg)
+![Pipeline overview](../Flowcharts/3_FOXA2_LaminB1_Analysis.jpg)
 
 ## 2) DAPI workflow (nuclei segmentation + 2D/2.5D metrics)
 The DAPI branch is responsible for **nucleus detection/segmentation** and generating a **label image** that can be used to assign foci to nuclei.
@@ -143,16 +143,16 @@ This module computes **per-nucleus FOXA2 intensity** features by masking the FOX
 This module computes **per-nucleus SOX2 intensity** features by masking the SOX2 channel with the DAPI-derived nuclei mask/labels.
 It follows the same logic pattern as FOXA2, with an additional **aggregate statistics** step.
 
-## Pipeline steps (as in the workflow diagram)
-1. Extract SOX2 **3D stack**
-2. Normalize intensity
-3. Apply nuclei mask
-4. Get per-nucleus metrics:
-   - Mean, Max, Sum intensity
-5. Count bright voxels
-6. Calculate bright fraction
-7. Aggregate statistics
-8. Save SOX2 3D metrics
+### Steps 
+1. Extract SOX2 **3D stack**.
+2. Normalize intensity.
+3. Apply DAPI nucleus mask.
+4. Compute per-nucleus metrics:
+   - Max, Mean, Sum intensity
+5. Count bright voxels.
+6. Calculate bright fraction.
+7. Aggregate per-image statistics.
+8. Save SOX2 metrics.
 
 ![SOX2](../Flowcharts/2_SOX2.jpg)
 
@@ -165,9 +165,3 @@ It follows the same logic pattern as FOXA2, with an additional **aggregate stati
 - **Aggregate statistics** (image-level summary derived from per-nucleus data)
   - e.g., mean/median across nuclei, distributions, counts, etc. (as implemented)
 
----
-
-## Notes / best-practice assumptions
-- If **no nuclei are detected**, all “per-nucleus” marker modules (LaminB1/FOXA2/SOX2) should be skipped for that image.
-- Keep channel mapping configurable (channel indices differ across microscopes/exporters).
-- Save intermediate masks/overlays for QC (helps debug segmentation + classification).

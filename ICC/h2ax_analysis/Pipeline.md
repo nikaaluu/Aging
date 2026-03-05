@@ -22,42 +22,50 @@ At the end of the pipeline, you obtain:
 - **Per-image and per-stack summary statistics**
 - **Preview images / QC overlays** (segmentation overlays, foci detection overlays, raw-channel previews)
 
+> **Important dependency:** DAPI runs first and produces the **nucleus label map / mask** used by SOX2 for “per-nucleus” aggregation.
+
 ## Input data assumptions
 
 ### Required
-- A multichannel microscopy stack containing at least:
+1. A multichannel microscopy stack containing at least:
   - DAPI channel
-  - γH2AX / 53BP1 channel
+  - γH2AX channel
   - p21 channel
   - SOX2 channel
-- Z-stacks are required for all 3D measurements.
+2. Z-stacks are expected for steps that operate on full volumes.
 
 ### Expected format
 - Stack handling assumes **CZYX ordering** (or conversion to it).
 - The DAPI workflow explicitly starts from **Extract DAPI_ZYX**.
 - The pipeline extracts **4 channels: DAPI, p21, γH2AX, SOX2**.
 
+![Pipeline overview](../Flowcharts/2_h2ax_Output_good.png)
+
+---
+
 ## Pipeline steps in detail
 
 ## 1) Stack loop and image loop (or field loop)
 
-1. Load a stack.
-2. Check whether the stack contains images.
-3. Extract four channels (DAPI, p21, γH2AX, SOX2).
-4. Create a projection (Max / Mean / Median) for 2D-based steps and previews.
-5. Run the per-channel workflows.
-6. Continue until no stacks remain.
+1. Check whether any stacks are available.
+2. Load a stack.
+3. Check whether the stack contains images.
+4. Extract **four channels** (DAPI, p21, γH2AX, SOX2).
+5. Create a projection (Max/Mean/Median) for 2D-based steps and previews/QC overlays.
+6. Run the per-channel workflows.
+7. Repeat for the next image in the stack.
+8. Repeat for the next stack until none remain
 
 This is the **orchestration layer** that controls execution order and data flow.
 
-![Pipeline overview](/Flowcharts/2_H2AX_analysis.jpg)
+![Pipeline overview](../Flowcharts/2_H2AX_analysis.jpg)
 
 ## 2) DAPI workflow (nuclei segmentation + 2D/3D metrics)
+The DAPI module is responsible for **nucleus detection/segmentation** and generating a **label image** that can be used to assign foci to nuclei.
 
-The DAPI branch is responsible for **nucleus detection and segmentation** and generates the **label image** used by all downstream workflows.
+It is noteworthy that this pipeline processes DAPI image stacks (Z, Y, X) but not in a true 3D segmentation. Instead, we generated a pseudo-3D (2.5D) DAPI mask by thresholding and cleaning each Z-slice independently and stacking the results into a 3D boolean volume. This produces a volume-shaped mask that is useful for restricting downstream analysis in 3D stacks, but it should be interpreted as slice-wise thresholding since it's not a true 3D instance segmentation (no cross-slice linking/3D object modeling).
 
-Steps (as in the DAPI diagram):
-
+### Steps:
 1. Extract DAPI in ZYX order.
 2. Normalize to uint8.
 3. Maximum intensity projection.
@@ -68,7 +76,7 @@ Steps (as in the DAPI diagram):
    - Count nuclei
    - Expand segmentation to 3D across the Z-stack
    - Compute 2D nucleus metrics
-   - Compute 3D nuclear volumes
+   - Compute 2.5D nuclear volumes
 8. Save previews:
    - DAPI segmentation overlay
    - Raw DAPI channel preview
@@ -78,14 +86,12 @@ Steps (as in the DAPI diagram):
   - Assigning γH2AX foci to nuclei
   - Computing per-nucleus p21 and SOX2 metrics
 
-![DAPI workflow](/Flowcharts/1_DAPI.jpg)
+![DAPI workflow](../Flowcharts/1_DAPI.jpg)
 
 ## 3) γH2AX workflow (foci detection + per-nucleus metrics)
-
-This branch detects **DNA damage foci** using filtering and peak detection, then assigns foci to nuclei.
+This module detects **DNA damage foci** using filtering and peak detection, then assigns foci to nuclei.
 
 Steps:
-
 1. Extract γH2AX 3D stack.
 2. Background subtraction.
 3. Difference-of-Gaussians (DoG) enhancement.
@@ -97,23 +103,20 @@ Steps:
 9. Count foci per nucleus.
 10. Save:
     - Per-nucleus foci metrics
-    - Foci detection preview images
+    - Preview images (QC overlays)
 
 **Dependency on DAPI**
 - Per-nucleus counting requires the DAPI nucleus mask to:
-  - Assign each detected focus to a nucleus
+  - Assign each detected focus to a nucleus (or exclude if outside)
   - Exclude foci outside nuclear regions
 
-![γH2AX workflow](/Flowcharts/2_H2AX.jpg)
-
----
+![γH2AX workflow](../Flowcharts/2_H2AX.jpg)
 
 ## 4) p21 workflow (per-nucleus 3D intensity metrics)
 
 The p21 branch quantifies **p21 expression levels** per nucleus in 3D.
 
-Steps:
-
+### Steps:
 1. Extract p21 3D stack.
 2. Normalize intensity.
 3. Apply DAPI nucleus mask.
@@ -126,23 +129,18 @@ Steps:
 7. Aggregate per-image statistics.
 8. Save p21 metrics.
 
-![p21 workflow](/Flowcharts/2_P21.jpg)
-
----
+![p21 workflow](../Flowcharts/2_P21.jpg)
 
 ## 5) SOX2 workflow (per-nucleus 3D intensity metrics)
+This module computes **per-nucleus SOX2 intensity** features by masking the SOX2 channel with the DAPI-derived nuclei mask/labels.
+It follows the same logic patther as the p21 workflow and quantifies **SOX2 expression** per nucleus.
 
-The SOX2 branch mirrors the p21 workflow and quantifies **SOX2 expression** per nucleus.
-
-Steps:
-
-1. Extract SOX2 3D stack.
+### Steps 
+1. Extract SOX2 **3D stack**.
 2. Normalize intensity.
 3. Apply DAPI nucleus mask.
 4. Compute per-nucleus metrics:
-   - Mean intensity
-   - Maximum intensity
-   - Sum intensity
+   - Max, Mean, Sum intensity
 5. Count bright voxels.
 6. Calculate bright fraction.
 7. Aggregate per-image statistics.
@@ -150,23 +148,5 @@ Steps:
 
 ![SOX2 workflow](/Flowcharts/2_SOX2.jpg)
 
----
 
-## Design notes
-
-- DAPI segmentation is performed **once per image** and reused across all marker workflows.
-- Projection-based and full-3D measurements are combined for robustness.
-- The pipeline is tolerant to partial signal, uneven illumination, and variable staining quality.
-- All metrics are stored in **tabular, analysis-ready formats (CSV)**.
-
----
-
-## Summary
-
-This pipeline provides a **fully automated, modular framework** for quantitative analysis of:
-- Nuclear morphology
-- DNA damage foci
-- Cell-cycle and stemness marker expression
-
-It is suitable for **high-throughput, reproducible microscopy analysis** across large datasets.
 

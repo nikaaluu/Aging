@@ -25,7 +25,7 @@ At the end, the outputs produced are:
 - **Preview images / QC overlays** per module 
   Segmentation overlays, foci overlays, masks/skeletons
 
-> **Important dependency:** DAPI runs first and produces the **nucleus label map / mask** used by LaminB1/FOXA2/SOX2 for “per-nucleus” aggregation.
+> **Important dependency:** DAPI runs first and produces the **nucleus label map / mask** used by SOX2 for “per-nucleus” aggregation.
 
 ## Input data assumptions
 
@@ -89,16 +89,17 @@ It is noteworthy that this pipeline processes DAPI image stacks (Z, Y, X) but no
 The 53BP1 module detects foci using filtering + peak detection, then counts foci and stores per-nucleus foci metrics. 
 
 Steps:
-1. Extract 53BP1 3D stack
-2. Background subtraction
-3. DoG (Difference-of-Gaussians) enhancement
-4. Max-intensity projection
-5. Peak detection → centroid finding
-6. Robust thresholding
-7. Filter & validate peaks (quality control stage)
-8. Count foci per nucleus
-9. Save:
-   - Foci metrics
+1. Extract 53BP1 3D stack.
+2. Background subtraction.
+3. Difference-of-Gaussians (DoG) enhancement.
+4. Max-intensity projection.
+5. Peak detection → centroid finding.
+6. Robust thresholding.
+7. Filter & validate peaks (quality control stage).
+8. Assign peaks to nuclei using the DAPI label image.
+9. Count foci per nucleus.
+10. Save:
+   - Pre-nucleus foci metrics
    - Preview images (QC overlays)
 
 **Dependency on DAPI**

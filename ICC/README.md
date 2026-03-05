@@ -47,3 +47,7 @@ Common per-cell metrics:
 - Lamin B1 rim thickness (µm)
 - % positive cells per marker
 ![Pipeline overview](Flowcharts/General_Analysis_Workflow.jpg)
+
+
+## Summary
+These pipelines provide a **fully automated, modular framework** for quantitative analysis of several markers. And are suitable for **high-throughput, reproducible microscopy analysis** across large datasets.
