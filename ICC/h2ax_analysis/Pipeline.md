@@ -146,7 +146,7 @@ It follows the same logic patther as the p21 workflow and quantifies **SOX2 expr
 7. Aggregate per-image statistics.
 8. Save SOX2 metrics.
 
-![SOX2 workflow](/Flowcharts/2_SOX2.jpg)
+![SOX2 workflow](../Flowcharts/2_SOX2.jpg)
 
 
 

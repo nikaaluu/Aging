@@ -151,7 +151,7 @@ Unlike Ki67 (where positivity is “any bright voxel”), the CC3 implementation
    - Overlays for **CC3-positive nuclei only** (boundary overlay + circle overlay)
    - Optional DAPI + CC3 mask merge (Fiji-like)
 
-![CC3](../Flowcharts/5_CC3.jpg.jpg)
+![CC3](../Flowcharts/5_CC3.jpg)
 
 #### The Outputs Produced for this specific module:
 - **Per-nucleus CC3 metrics**

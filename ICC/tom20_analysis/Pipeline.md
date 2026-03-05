@@ -104,7 +104,7 @@ The workflow enhances mitochondrial tubules, constructs a conservative 3D mask o
 10. Extract mitochondrial graph metrics
 11. Save preview panels and QC storyboard
 
-![TOM20](../Flowcharts/4_Tom20.jpg.jpg)
+![TOM20](../Flowcharts/4_Tom20.jpg)
 
 #### The Outputs Produced for this specific module:
 - **3D mitochondrial mask**
