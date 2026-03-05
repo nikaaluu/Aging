@@ -39,7 +39,7 @@ At the end of the pipeline, you obtain:
 - The DAPI workflow explicitly starts from **Extract DAPI_ZYX**.
 - The pipeline extracts **4 channels: DAPI, p21, γH2AX, SOX2**.
 
-![Pipeline overview](../Flowcharts/2_h2ax_Output_good.png)
+![Pipeline overview](../Flowcharts/2_h2AX_Output_good.png)
 
 ---
 
