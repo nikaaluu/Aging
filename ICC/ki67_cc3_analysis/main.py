@@ -94,7 +94,7 @@ CHANNELS: Dict[str, int] = {
 }
 
 # Physical pixel sizes (µm)
-PIXEL_SIZE_UM = 0.3234   # XY, should have been 0.3234 fucckckkkckckc
+PIXEL_SIZE_UM = 0.3234   # XY
 Z_SIZE_UM     = 0.9    # Z
 
 # Projection for 2D nuclei segmentation / previews
