@@ -27,27 +27,6 @@ def mask3d_slicewise(
     img_name: Optional[str] = None,
     proj_label: str = "MIP",
 ) -> np.ndarray:
-    """
-    Build a 3D DAPI mask slice-by-slice from a (Z,Y,X) stack.
-
-    If debug_dirs is given (e.g. preview_dirs["dapi"]), we save:
-
-      Raw/:
-        <img>_<proj>_DAPI_raw3D_u8.tif
-        <img>_<proj>_DAPI_raw3D_MIP.png
-
-      Tophat/:
-        <img>_<proj>_DAPI_tophat3D_u8.tif
-        <img>_<proj>_DAPI_tophat3D_MIP.png
-
-      Threshold/:
-        <img>_<proj>_DAPI_threshInit3D.tif      (after percentile + constrain_2d)
-        <img>_<proj>_DAPI_threshInit3D_MIP.png
-
-      Mask/:
-        <img>_<proj>_DAPI_mask3D.tif            (after remove_small_objects + clear_border)
-        <img>_<proj>_DAPI_mask3D_MIP.png
-    """
     Z, Y, X = stack_zyx.shape
     out = np.zeros((Z, Y, X), dtype=bool)
 
